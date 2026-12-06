@@ -11,6 +11,11 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 import scriptcore as sc
+import strings
+
+def _S(_group, _key, **kw):
+    text = getattr(strings, _group)[_key]
+    return text.format(**kw) if kw else text
 
 CELL_TW = 144
 LINE_TW = 240
@@ -112,7 +117,7 @@ def _title_lines(meta):
             out.append((meta[k], "center"))
     if meta.get("author"):
         out.append(("", "center"))
-        out.append((meta.get("written_by") or "Written by", "center"))
+        out.append((meta.get("written_by") or _S('EXPORT_TEXT', 'written_by'), "center"))
         out.append(("", "center"))
         for ln in meta["author"].split("\n"):
             out.append((ln, "center"))
@@ -185,7 +190,7 @@ def _xhtml_runs(text, fmt, flags=0):
 
 def to_epub(elements, meta) -> bytes:
     items = layout_items(elements, meta)
-    title = meta.get("title") or ("A/V Script" if sc.AV_COLUMNS else "Screenplay")
+    title = meta.get("title") or (_S('EXPORT_TEXT', 'a_v_script') if sc.AV_COLUMNS else "Screenplay")
     author = (meta.get("author") or "").replace("\n", ", ")
     uid = "urn:uuid:" + str(uuid.uuid4())
     em = 0.6

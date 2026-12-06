@@ -13,6 +13,11 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
 import scriptcore as sc
+import strings
+
+def _S(_group, _key, **kw):
+    text = getattr(strings, _group)[_key]
+    return text.format(**kw) if kw else text
 
 IMPORT_EXTS = (".celtx", ".highland", ".html", ".htm", ".docx", ".odt", ".rtf", ".pdf",
                ".scriv", ".scrivx", ".sbx", ".fadein")
@@ -521,7 +526,7 @@ def from_celtx(path):
                 els = None
             if els:
                 return build(els, meta, title_page=False)
-    raise ValueError("No script was found in this Celtx file.")
+    raise ValueError(_S('IMPORT_TEXT', 'no_script_was_found_in_this_celtx'))
 
 
 def _json_script(obj):
@@ -576,7 +581,7 @@ def from_highland(path):
             pick = (next((n for n in names if n.lower().endswith(("text.md", "text.markdown", "text.fountain"))), None)
                     or next((n for n in names if n.lower().endswith((".fountain", ".md", ".markdown", ".txt"))), None))
             if not pick:
-                raise ValueError("This Highland file holds no script text.")
+                raise ValueError(_S('IMPORT_TEXT', 'this_highland_file_holds_no_script_text'))
             text = z.read(pick).decode("utf-8-sig", "replace")
     else:
         text = raw.decode("utf-8-sig", "replace")
@@ -747,7 +752,7 @@ _RTF_SKIP = {"fonttbl", "colortbl", "stylesheet", "info", "pict", "header", "foo
 def paras_from_rtf(data):
     raw = data.decode("latin-1") if isinstance(data, bytes) else data
     if "\\rtf" not in raw[:20]:
-        raise ValueError("This is not an RTF file.")
+        raise ValueError(_S('IMPORT_TEXT', 'this_is_not_an_rtf_file'))
     tok = re.compile(r"\\([a-zA-Z]+)(-?\d+)? ?|\\'([0-9a-fA-F]{2})|\\([\\{}~_\-\*\n\r])|([{}])|([^\\{}]+)", re.S)
     colors = [""]
     cm = re.search(r"\{\\colortbl\s*;?(.*?)\}", raw, re.S)
@@ -970,8 +975,7 @@ def _pdf_pages(path):
             return pages
         empty = pages
     if not found:
-        raise ImportError("Importing a PDF needs one of the Python packages 'pdfplumber', 'PyMuPDF' or 'pypdf'.\n"
-                          "Install one with:  pip install pymupdf")
+        raise ImportError(_S('IMPORT_TEXT', 'importing_a_pdf_needs_one_of_the'))
     if empty is not None:
         return empty
     raise first_err
@@ -1065,7 +1069,7 @@ def _pdf_pages_fitz(path):
     doc = pm.open(path)
     try:
         if getattr(doc, "needs_pass", False) and not doc.authenticate(""):
-            raise ValueError("This PDF is password protected. Remove its password (or print it to a new PDF) and try again.")
+            raise ValueError(_S('IMPORT_TEXT', 'this_pdf_is_password_protected_remove_its'))
         pages = []
         for pg in doc:
             words = []
@@ -1131,11 +1135,11 @@ def _pdf_pages_pypdf(path):
     if getattr(rd, "is_encrypted", False):
         try:
             if not rd.decrypt(""):
-                raise ValueError("This PDF is password protected. Remove its password (or print it to a new PDF) and try again.")
+                raise ValueError(_S('IMPORT_TEXT', 'this_pdf_is_password_protected_remove_its'))
         except ValueError:
             raise
         except Exception:
-            raise ValueError("This PDF is encrypted and could not be opened.")
+            raise ValueError(_S('IMPORT_TEXT', 'this_pdf_is_encrypted_and_could_not'))
     pages = []
     for pg in rd.pages:
         H = float(pg.mediabox.height)
@@ -1167,8 +1171,7 @@ def _check_readable(pages):
         raise ValueError(_NO_TEXT_MSG)
     junk = sum(1 for t in texts if re.search(r"\(cid:\d+\)|[\ue000-\uf8ff\ufffd]", t))
     if junk > 0.3 * len(texts):
-        raise ValueError("The text in this PDF cannot be read (its fonts carry no text map, which is common with "
-                         "'print to PDF' or protected files). Run OCR on it, or re-export the PDF from the original program.")
+        raise ValueError(_S('IMPORT_TEXT', 'the_text_in_this_pdf_cannot_be'))
 
 
 def _strip_rev_stars(ws, W):
@@ -1541,7 +1544,7 @@ def from_scriv(path):
         names = z.namelist()
         scrivx = next((n for n in names if n.lower().endswith(".scrivx")), None)
         if not scrivx:
-            raise ValueError("No Scrivener project (.scrivx) was found inside this archive.")
+            raise ValueError(_S('IMPORT_TEXT', 'no_scrivener_project_scrivx_was_found_inside'))
         root_prefix = scrivx.rsplit("/", 1)[0] + "/" if "/" in scrivx else ""
 
         def read(rel):
@@ -1558,7 +1561,7 @@ def from_scriv(path):
             base = path
             sx = [f for f in os.listdir(base) if f.lower().endswith(".scrivx")]
             if not sx:
-                raise ValueError("No Scrivener project (.scrivx) was found in that folder.")
+                raise ValueError(_S('IMPORT_TEXT', 'no_scrivener_project_scrivx_was_found_in'))
             xml = open(os.path.join(base, sx[0]), "rb").read()
 
         def read(rel):
@@ -1579,7 +1582,7 @@ def from_scriv(path):
                 collect(c, draft)
 
     if binder is None:
-        raise ValueError("This Scrivener project has no binder.")
+        raise ValueError(_S('IMPORT_TEXT', 'this_scrivener_project_has_no_binder'))
     for it in binder.findall("BinderItem"):
         collect(it, False)
     paras = []
@@ -1603,7 +1606,7 @@ def from_scriv(path):
             chunk.pop()
         paras.extend(chunk)
     if not paras:
-        raise ValueError("No script text was found in the Draft folder of this Scrivener project.")
+        raise ValueError(_S('IMPORT_TEXT', 'no_script_text_was_found_in_the'))
     ins = [p.indent for p in paras if p.text.strip() and p.indent is not None]
     base_i = collections.Counter(round(i, 2) for i in ins).most_common(1)
     if base_i and base_i[0][0] > 0.3:
@@ -1661,8 +1664,7 @@ def from_sbx(path):
     for n, b in blobs:
         if n.lower().endswith((".txt", ".md")):
             return sc.from_fountain(b.decode("utf-8-sig", "replace"))
-    raise ValueError("Could not find a script in this StudioBinder file.\n"
-                     "In StudioBinder, export the script as Final Draft (.fdx) and import that instead.")
+    raise ValueError(_S('IMPORT_TEXT', 'could_not_find_a_script_in_this'))
 
 
 def _xml_script(root):
@@ -1689,7 +1691,7 @@ def from_fadein(path):
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             n = next((x for x in z.namelist() if x.lower().endswith("document.xml")), None)
             if not n:
-                raise ValueError("This Fade In file holds no document.xml.")
+                raise ValueError(_S('IMPORT_TEXT', 'this_fade_in_file_holds_no_document'))
             raw = z.read(n)
     els, meta = sc.from_osf(raw)
     return els, meta
@@ -1894,5 +1896,5 @@ def read_any(path):
         return sc.from_fountain(text)
     fn = READERS.get(ext)
     if fn is None:
-        raise ValueError("Unsupported file type: " + ext)
+        raise ValueError(_S('IMPORT_TEXT', 'unsupported_file_type') + ext)
     return fn(path)

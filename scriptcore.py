@@ -20,6 +20,11 @@ import zlib
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
+import strings
+
+def _S(_group, _key, **kw):
+    text = getattr(strings, _group)[_key]
+    return text.format(**kw) if kw else text
 
 SCENE = "Scene Heading"
 ACTION = "Action"
@@ -255,9 +260,13 @@ def settle_act_breaks(elements):
             ended = False
 
 
+def runin_forced(twocol=None, av=None):
+    # Two-column (BBC-style, non A/V) scripts always move the dialogue up.
+    return bool(TWO_COLUMNS if twocol is None else twocol) and not bool(AV_COLUMNS if av is None else av)
+
+
 def runin_on(meta=None):
-    v = (meta or {}).get("runin")
-    return RUNIN if v is None else bool(v)
+    return True if runin_forced() else bool(RUNIN)
 
 
 def suggest_runin(layout):
@@ -324,7 +333,7 @@ def normalize_format(f, builtin=None):
     for row in (f.get("starter") if isinstance(f.get("starter"), list) else [])[:20]:
         if isinstance(row, (list, tuple)) and len(row) >= 2 and row[0] in kinds:
             starter.append([row[0], str(row[1])[:200]])
-    name = str(f.get("name") or "").strip()[:60] or "Untitled format"
+    name = str(f.get("name") or "").strip()[:60] or _S('CORE_TEXT', 'untitled_format')
     els = f.get("elements") if isinstance(f.get("elements"), list) else None
     if els is None:
         els = list(CORE_ELEMENTS + EXTRA_ELEMENTS)
@@ -358,7 +367,7 @@ def normalize_format(f, builtin=None):
     return {"name": name, "description": str(f.get("description") or "")[:200],
             "builtin": bool(f.get("builtin")) if builtin is None else bool(builtin),
             "lines": _clamp_int(f.get("lines"), LINES_MIN, LINES_MAX, _BASE_LINES),
-            "runin": bool(f["runin"]) if f.get("runin") is not None else suggest_runin(layout),
+            "runin": True if (f.get("twocol") and not f.get("av")) else (bool(f["runin"]) if f.get("runin") is not None else suggest_runin(layout)),
             "endact_break": bool(f["endact_break"]) if f.get("endact_break") is not None else True,
             "av": bool(f.get("av")), "twocol": bool(f.get("twocol")), "av_video": dv, "av_audio": da, "av_titles": titles,
             "elements": els, "tab": tab, "labels": labels, "custom": customs,
@@ -401,14 +410,14 @@ _TV_ELEMENTS = _with_outline([ACT, SCENE, ACTION, CHARACTER, PAREN, DIALOGUE, TR
                 INTERCUT, SUPER, LYRICS, CAST, END_ACT, SHOW_TITLE])
 _STAGE_NEXT = {SCENE: ACTION, ACTION: CHARACTER, DIALOGUE: CHARACTER, TRANSITION: ACTION}
 _STAGE_ELEMENTS = _with_outline([ACT, SCENE, ACTION, CHARACTER, PAREN, DIALOGUE, LYRICS, TRANSITION, SOUND, MUSIC, CAST, SHOW_TITLE, GENERAL])
-_STAGE_LABELS = {ACT: "Act Heading", ACTION: "Stage Direction", PAREN: "Acting Direction", TRANSITION: "Blackout / Transition",
+_STAGE_LABELS = {ACT: _S('CORE_TEXT', 'act_heading'), ACTION: _S('CORE_TEXT', 'stage_direction'), PAREN: _S('CORE_TEXT', 'acting_direction'), TRANSITION: _S('CORE_TEXT', 'blackout_transition'),
                  SOUND: "Sound Cue"}
 _AV_ELEMENTS = _with_outline([SCENE, AUDIO, NARRATION, CHARACTER, PAREN, DIALOGUE, MUSIC, SOUND, VISUAL, BROLL, SHOT, SUPER,
                 TRANSITION, GENERAL])
-_AV_LABELS = {SCENE: "Section Heading", SHOT: "Shot / Camera", SUPER: "On-Screen Graphic", CHARACTER: "Speaker",
-              PAREN: "Delivery", DIALOGUE: "Speech", SOUND: "Sound Effect", GENERAL: "Production Note"}
+_AV_LABELS = {SCENE: _S('CORE_TEXT', 'section_heading'), SHOT: _S('CORE_TEXT', 'shot_camera'), SUPER: _S('CORE_TEXT', 'on_screen_graphic'), CHARACTER: "Speaker",
+              PAREN: "Delivery", DIALOGUE: "Speech", SOUND: _S('CORE_TEXT', 'sound_effect'), GENERAL: _S('CORE_TEXT', 'production_note')}
 _RADIO_ELEMENTS = _with_outline([SCENE, ACTION, CHARACTER, PAREN, DIALOGUE, NARRATION, SOUND, MUSIC, TRANSITION, ACT, CAST, SHOW_TITLE, GENERAL])
-_RADIO_LABELS = {SCENE: "Segment Heading", ACTION: "Direction", PAREN: "Delivery", SOUND: "Sound Cue",
+_RADIO_LABELS = {SCENE: _S('CORE_TEXT', 'segment_heading'), ACTION: "Direction", PAREN: "Delivery", SOUND: "Sound Cue",
                  NARRATION: "Narrator", ACT: "Act Break"}
 
 _AVV_ELEMENTS = _with_outline([SCENE, NARRATION, VISUAL, BROLL, CHARACTER, PAREN, DIALOGUE, AUDIO, MUSIC, SOUND, SUPER, SHOT,
@@ -428,16 +437,16 @@ _AVV_AUDIO_KINDS = [AUDIO, NARRATION, CHARACTER, MUSIC, SOUND, LYRICS]
 _AVV_NEXT = {SCENE: NARRATION, NARRATION: VISUAL, VISUAL: NARRATION, BROLL: NARRATION, SHOT: NARRATION,
             SUPER: NARRATION, CHARACTER: DIALOGUE, PAREN: DIALOGUE, DIALOGUE: VISUAL, AUDIO: VISUAL,
             MUSIC: VISUAL, SOUND: VISUAL, TRANSITION: SCENE, GENERAL: NARRATION}
-_AV_LABELS = {SCENE: "Section Heading", SHOT: "Shot / Camera", SUPER: "On-Screen Graphic", CHARACTER: "Speaker",
-              PAREN: "Delivery", DIALOGUE: "Speech", SOUND: "Sound Effect", GENERAL: "Production Note"}
-_DOC_LABELS = {SCENE: "Section Heading", NARRATION: "Narration (VO)", VISUAL: "Visual", BROLL: "B-Roll / Archive",
-               CHARACTER: "Interviewee / Speaker", PAREN: "Delivery", DIALOGUE: "Soundbite",
-               AUDIO: "Natural Sound / Audio", SOUND: "Sound Effect", SUPER: "Lower Third / Super",
-               SHOT: "Shot / Camera", GENERAL: "Production Note"}
-_TRAIN_LABELS = {SCENE: "Module Heading", NARRATION: "Narration (VO)", VISUAL: "On-Screen Action",
-                 BROLL: "Screen Capture / Demo", CHARACTER: "Presenter", PAREN: "Delivery",
-                 DIALOGUE: "Presenter Line", AUDIO: "Audio Note", SOUND: "Sound Effect",
-                 SUPER: "On-Screen Text / Callout", SHOT: "Shot / Camera", GENERAL: "Production Note"}
+_AV_LABELS = {SCENE: _S('CORE_TEXT', 'section_heading'), SHOT: _S('CORE_TEXT', 'shot_camera'), SUPER: _S('CORE_TEXT', 'on_screen_graphic'), CHARACTER: "Speaker",
+              PAREN: "Delivery", DIALOGUE: "Speech", SOUND: _S('CORE_TEXT', 'sound_effect'), GENERAL: _S('CORE_TEXT', 'production_note')}
+_DOC_LABELS = {SCENE: _S('CORE_TEXT', 'section_heading'), NARRATION: _S('CORE_TEXT', 'narration_vo'), VISUAL: "Visual", BROLL: _S('CORE_TEXT', 'b_roll_archive'),
+               CHARACTER: _S('CORE_TEXT', 'interviewee_speaker'), PAREN: "Delivery", DIALOGUE: "Soundbite",
+               AUDIO: _S('CORE_TEXT', 'natural_sound_audio'), SOUND: _S('CORE_TEXT', 'sound_effect'), SUPER: _S('CORE_TEXT', 'lower_third_super'),
+               SHOT: _S('CORE_TEXT', 'shot_camera'), GENERAL: _S('CORE_TEXT', 'production_note')}
+_TRAIN_LABELS = {SCENE: _S('CORE_TEXT', 'module_heading'), NARRATION: _S('CORE_TEXT', 'narration_vo'), VISUAL: _S('CORE_TEXT', 'on_screen_action'),
+                 BROLL: _S('CORE_TEXT', 'screen_capture_demo'), CHARACTER: "Presenter", PAREN: "Delivery",
+                 DIALOGUE: _S('CORE_TEXT', 'presenter_line'), AUDIO: _S('CORE_TEXT', 'audio_note'), SOUND: _S('CORE_TEXT', 'sound_effect'),
+                 SUPER: _S('CORE_TEXT', 'on_screen_text_callout'), SHOT: _S('CORE_TEXT', 'shot_camera'), GENERAL: _S('CORE_TEXT', 'production_note')}
 
 
 def _av_format(name, desc, labels, starter, nxt=None):
@@ -450,29 +459,29 @@ def _av_format(name, desc, labels, starter, nxt=None):
 
 
 BUILTIN_FORMATS = [
-    _make_format("Screenplay", "US feature screenplay: Courier 12, 55 lines to the page.", elements=_SCREENPLAY_ELEMENTS),
-    _make_format("Television (One-Hour Drama)",
-                 "Screenplay layout with centred, underlined act breaks (TEASER, ACT ONE ...).",
+    _make_format("Screenplay", _S('CORE_TEXT', 'us_feature_screenplay_courier_12_55_lines'), elements=_SCREENPLAY_ELEMENTS),
+    _make_format(_S('CORE_TEXT', 'television_one_hour_drama'),
+                 _S('CORE_TEXT', 'screenplay_layout_with_centred_underlined_act_br'),
                  layout={ACT: (15, 60, 2, "center")}, style={ACT: BOLD | UNDERLINE},
                  starter=[[ACT, "TEASER"], [SCENE, ""]], elements=_TV_ELEMENTS),
-    _make_format("Television (Half-Hour Sitcom)",
-                 "Multi-camera sitcom: dialogue and CAPITAL action double-spaced, underlined scene headings.",
+    _make_format(_S('CORE_TEXT', 'television_half_hour_sitcom'),
+                 _S('CORE_TEXT', 'multi_camera_sitcom_dialogue_and_capital_action'),
                  layout={ACT: (15, 60, 2, "center")},
                  caps=[SCENE, ACTION, CHARACTER, TRANSITION, SHOT, ACT],
                  style={ACT: BOLD | UNDERLINE, SCENE: UNDERLINE}, spacing={ACTION: 2, DIALOGUE: 2},
-                 starter=[[ACT, "ACT ONE"], [SCENE, ""]], elements=_TV_ELEMENTS),
-    _make_format("Stage Play",
-                 "Centred character names, italic stage directions, centred act and scene headings.",
+                 starter=[[ACT, _S('CORE_TEXT', 'act_one')], [SCENE, ""]], elements=_TV_ELEMENTS),
+    _make_format(_S('CORE_TEXT', 'stage_play'),
+                 _S('CORE_TEXT', 'centred_character_names_italic_stage_directions'),
                  layout={SCENE: (15, 60, 2, "center"), ACTION: (25, 45, 1, "left"),
                          CHARACTER: (15, 60, 1, "center"), PAREN: (25, 45, 0, "left"),
                          DIALOGUE: (20, 50, 0, "left"), TRANSITION: (15, 60, 1, "center"),
                          ACT: (15, 60, 2, "center"), SUBHEADING: (15, 60, 1, "center")},
                  caps=[SCENE, CHARACTER, TRANSITION, ACT],
                  style={ACT: BOLD | UNDERLINE, SCENE: BOLD, ACTION: ITALIC, PAREN: ITALIC, TRANSITION: ITALIC},
-                 nxt=_STAGE_NEXT, starter=[[ACT, "ACT ONE"], [SCENE, "SCENE 1"], [ACTION, ""]],
+                 nxt=_STAGE_NEXT, starter=[[ACT, _S('CORE_TEXT', 'act_one')], [SCENE, _S('CORE_TEXT', 'scene_1')], [ACTION, ""]],
                  elements=_STAGE_ELEMENTS, labels=_STAGE_LABELS),
-    _make_format("BBC Stage Play",
-                 "Names in a left column, dialogue indented, stage directions in italics.",
+    _make_format(_S('CORE_TEXT', 'bbc_stage_play'),
+                 _S('CORE_TEXT', 'names_in_a_left_column_dialogue_indented'),
                  layout={SCENE: (15, 60, 2, "center"), ACTION: (30, 45, 1, "left"),
                          CHARACTER: (15, 15, 1, "left"), PAREN: (30, 45, 0, "left"),
                          DIALOGUE: (30, 45, 0, "left"), TRANSITION: (15, 60, 1, "right"),
@@ -480,10 +489,10 @@ BUILTIN_FORMATS = [
                  caps=[SCENE, CHARACTER, TRANSITION, ACT],
                  style={ACT: BOLD | UNDERLINE, SCENE: BOLD, ACTION: ITALIC, PAREN: ITALIC},
                  nxt=_STAGE_NEXT, runin=True, twocol=True,
-                 starter=[[ACT, "ACT ONE"], [SCENE, "SCENE 1"], [ACTION, ""]],
+                 starter=[[ACT, _S('CORE_TEXT', 'act_one')], [SCENE, _S('CORE_TEXT', 'scene_1')], [ACTION, ""]],
                  elements=_STAGE_ELEMENTS, labels=_STAGE_LABELS),
-    _make_format("A/V Script (Two-Column)",
-                 "Formal audio/visual script: a ruled table with an AUDIO column (narration, speakers, music, sound) on the left and a VIDEO column (visuals, B-roll, graphics) on the right, one row per beat.",
+    _make_format(_S('CORE_TEXT', 'a_v_script_two_column'),
+                 _S('CORE_TEXT', 'formal_audio_visual_script_a_ruled_table'),
                  layout={SCENE: (15, 60, 2, "left"), VISUAL: (45, 30, 0, "left"), BROLL: (45, 30, 1, "left"),
                          SHOT: (45, 30, 0, "left"), ACTION: (45, 30, 0, "left"), SUPER: (45, 30, 1, "left"),
                          MONTAGE: (45, 30, 0, "left"), MONTAGE_ITEM: (45, 30, 0, "left"), INTERCUT: (45, 30, 0, "left"),
@@ -497,12 +506,12 @@ BUILTIN_FORMATS = [
                  nxt={SCENE: AUDIO, AUDIO: VISUAL, NARRATION: VISUAL, CHARACTER: DIALOGUE, PAREN: DIALOGUE,
                       DIALOGUE: VISUAL, MUSIC: VISUAL, SOUND: VISUAL,
                       VISUAL: AUDIO, BROLL: AUDIO, SHOT: AUDIO, SUPER: AUDIO, TRANSITION: AUDIO, GENERAL: AUDIO},
-                 av=True, starter=[[SCENE, "SECTION 1"], [AUDIO, ""]],
+                 av=True, starter=[[SCENE, _S('CORE_TEXT', 'section_1')], [AUDIO, ""]],
                  elements=_AV_ELEMENTS, labels=_AV_LABELS,
                  av_video=[VISUAL, BROLL, SHOT, SUPER, ACTION, MONTAGE, MONTAGE_ITEM, INTERCUT],
                  av_audio=[AUDIO, NARRATION, CHARACTER, MUSIC, SOUND, LYRICS], av_titles=("AUDIO", "VIDEO")),
-    _make_format("Radio / Audio Drama",
-                 "Segment headings, directions, characters, dialogue, narrator, sound and music cues; every speech double-spaced.",
+    _make_format(_S('CORE_TEXT', 'radio_audio_drama'),
+                 _S('CORE_TEXT', 'segment_headings_directions_characters_dialogue'),
                  layout={SCENE: (15, 60, 2, "left"), SOUND: (15, 60, 1, "left"),
                          CHARACTER: (15, 60, 1, "left"), PAREN: (15, 60, 0, "left"),
                          DIALOGUE: (15, 60, 0, "left"), LYRICS: (15, 60, 0, "left"),
@@ -512,19 +521,16 @@ BUILTIN_FORMATS = [
                  spacing={DIALOGUE: 2, PAREN: 2, LYRICS: 2, NARRATION: 2},
                  nxt={SCENE: SOUND, SOUND: CHARACTER, MUSIC: CHARACTER, NARRATION: CHARACTER, DIALOGUE: CHARACTER,
                       ACTION: CHARACTER},
-                 runin=True, starter=[[SCENE, "SEGMENT 1"], [SOUND, ""]],
+                 runin=True, starter=[[SCENE, _S('CORE_TEXT', 'segment_1')], [SOUND, ""]],
                  elements=_RADIO_ELEMENTS, labels=_RADIO_LABELS),
-    _av_format("Documentary (Two-Column)",
-               "Documentary script: narration, interview soundbites, natural sound and music on the left; visuals, "
-               "B-roll / archive, lower thirds and shot notes on the right.",
-               _DOC_LABELS, [[SCENE, "SECTION 1 - OPENING"], [NARRATION, ""]]),
-    _av_format("Technical / Training Video (Two-Column)",
-               "Training, how-to and technical video: narration and presenter lines on the left; on-screen action, "
-               "screen captures / demos and on-screen text callouts on the right.",
-               _TRAIN_LABELS, [[SCENE, "MODULE 1 - INTRODUCTION"], [NARRATION, ""]]),
-    _make_format("Narration Script (Single Column)",
-                 "Voice-over / narration script in one column: narration double-spaced for reading aloud, with "
-                 "visual, music and sound cues in italics between the lines.",
+    _av_format(_S('CORE_TEXT', 'documentary_two_column'),
+               _S('CORE_TEXT', 'documentary_script_narration_interview_soundbite'),
+               _DOC_LABELS, [[SCENE, _S('CORE_TEXT', 'section_1_opening')], [NARRATION, ""]]),
+    _av_format(_S('CORE_TEXT', 'technical_training_video_two_column'),
+               _S('CORE_TEXT', 'training_how_to_and_technical_video_narration'),
+               _TRAIN_LABELS, [[SCENE, _S('CORE_TEXT', 'module_1_introduction')], [NARRATION, ""]]),
+    _make_format(_S('CORE_TEXT', 'narration_script_single_column'),
+                 _S('CORE_TEXT', 'voice_over_narration_script_in_one_column'),
                  layout={SCENE: (15, 60, 2, "left"), NARRATION: (15, 60, 1, "left"), VISUAL: (15, 60, 1, "left"),
                          BROLL: (15, 60, 1, "left"), CHARACTER: (15, 60, 1, "left"), PAREN: (15, 60, 0, "left"),
                          DIALOGUE: (15, 60, 0, "left"), AUDIO: (15, 60, 1, "left"), MUSIC: (15, 60, 1, "left"),
@@ -536,7 +542,7 @@ BUILTIN_FORMATS = [
                  spacing={NARRATION: 2, DIALOGUE: 2},
                  nxt=dict(_AVV_NEXT, VISUAL=NARRATION, DIALOGUE=NARRATION, AUDIO=NARRATION, MUSIC=NARRATION,
                           SOUND=NARRATION),
-                 starter=[[SCENE, "SECTION 1"], [NARRATION, ""]],
+                 starter=[[SCENE, _S('CORE_TEXT', 'section_1')], [NARRATION, ""]],
                  elements=_AVV_ELEMENTS, labels=_DOC_LABELS),
 ]
 
@@ -586,7 +592,7 @@ def apply_format(fmt):
     POST_TEXT.clear()
     POST_TEXT.update(fmt["post"])
     FORMAT_NAME = fmt["name"]
-    RUNIN = fmt["runin"]
+    RUNIN = fmt["runin"] or bool(fmt["twocol"] and not fmt["av"])
     ENDACT_BREAK = bool(fmt["endact_break"])
     AV_COLUMNS = fmt["av"]
     TWO_COLUMNS = fmt["twocol"]
@@ -611,7 +617,7 @@ def get_format(name):
 
 
 def unique_format_name(name, keep=None):
-    base = (name or "").strip()[:50] or "My Format"
+    base = (name or "").strip()[:50] or _S('CORE_TEXT', 'my_format')
     taken = set(format_names()) - {keep}
     cand, n = base, 2
     while cand in taken:
@@ -669,7 +675,7 @@ def import_format_text(text):
     data = json.loads(text)
     f = data.get("format") if isinstance(data, dict) and isinstance(data.get("format"), dict) else data
     if not isinstance(f, dict) or not isinstance(f.get("layout"), dict):
-        raise ValueError("This file is not a script format.")
+        raise ValueError(_S('CORE_TEXT', 'this_file_is_not_a_script_format'))
     return normalize_format(f, builtin=False)
 
 
@@ -705,7 +711,7 @@ def _read_template_json(path):
     with open(path, encoding="utf-8-sig") as fh:
         data = json.load(fh)
     if not isinstance(data, dict) or data.get("kinowright_template") != 1 or not isinstance(data.get("osf"), str):
-        raise ValueError("This file is not a Kinowright template.")
+        raise ValueError(_S('CORE_TEXT', 'this_file_is_not_a_kinowright_template'))
     return data
 
 
@@ -714,7 +720,7 @@ def load_template(path):
         data = _read_template_json(path)
         elements, meta = from_osf(data["osf"].encode("utf-8"))
     except (OSError, ValueError, ET.ParseError) as ex:
-        raise ValueError(str(ex) or "This file is not a Kinowright template.")
+        raise ValueError(str(ex) or _S('CORE_TEXT', 'this_file_is_not_a_kinowright_template'))
     name = str(data.get("name") or os.path.basename(path)[:-len(TEMPLATE_EXT)] or "Template")
     return {"name": name, "description": str(data.get("description") or ""),
             "elements": elements, "meta": meta, "path": path}
@@ -785,19 +791,19 @@ def apply_meta_format(meta, remember=True):
     return fmt
 
 
-_REV_BASE = [("Blue", "#CFE2F3", "#1F5FBF"), ("Pink", "#F9D0DC", "#D6336C"),
-             ("Yellow", "#FFF7B0", "#A68A00"), ("Green", "#D2EBC8", "#2E8B2E"),
-             ("Goldenrod", "#E9D18B", "#9A6B00"), ("Buff", "#EBDDB5", "#7A6A3A"),
-             ("Salmon", "#F7C5B3", "#D9531E"), ("Cherry", "#E9A9B1", "#B0203A")]
-_REV_ROUNDS = ["", "Second ", "Third ", "Fourth ", "Fifth ", "Sixth ", "Seventh ", "Eighth "]
-REVISION_COLORS = ["White (original)"] + [r + n for r in _REV_ROUNDS for n, _t, _i in _REV_BASE]
+_REV_BASE = [(_S('CORE_TEXT', 'blue'), "#CFE2F3", "#1F5FBF"), (_S('CORE_TEXT', 'pink'), "#F9D0DC", "#D6336C"),
+             (_S('CORE_TEXT', 'yellow'), "#FFF7B0", "#A68A00"), (_S('CORE_TEXT', 'green'), "#D2EBC8", "#2E8B2E"),
+             (_S('CORE_TEXT', 'goldenrod'), "#E9D18B", "#9A6B00"), (_S('CORE_TEXT', 'buff'), "#EBDDB5", "#7A6A3A"),
+             (_S('CORE_TEXT', 'salmon'), "#F7C5B3", "#D9531E"), (_S('CORE_TEXT', 'cherry'), "#E9A9B1", "#B0203A")]
+_REV_ROUNDS = ["", _S('CORE_TEXT', 'second'), _S('CORE_TEXT', 'third'), _S('CORE_TEXT', 'fourth'), _S('CORE_TEXT', 'fifth'), _S('CORE_TEXT', 'sixth'), _S('CORE_TEXT', 'seventh'), _S('CORE_TEXT', 'eighth')]
+REVISION_COLORS = [_S('CORE_TEXT', 'white_original')] + [r + n for r in _REV_ROUNDS for n, _t, _i in _REV_BASE]
 REVISION_TINTS = ["#FFFFFF"] + [t for _r in _REV_ROUNDS for _n, t, _i in _REV_BASE]
 REVISION_INK = ["#000000"] + [i for _r in _REV_ROUNDS for _n, _t, i in _REV_BASE]
 
-REV_EXPORT_MODES = [("tint", "Coloured revision pages with asterisks (standard)"),
-                    ("stars", "Asterisks only - white pages, no background colour"),
-                    ("color", "Revised text and asterisks in the revision colour (white pages)"),
-                    ("tintcolor", "Coloured revision pages AND revised text / asterisks in the revision colour")]
+REV_EXPORT_MODES = [("tint", _S('CORE_TEXT', 'coloured_revision_pages_with_asterisks_standard')),
+                    ("stars", _S('CORE_TEXT', 'asterisks_only_white_pages_no_background_colour')),
+                    ("color", _S('CORE_TEXT', 'revised_text_and_asterisks_in_the_revision')),
+                    ("tintcolor", _S('CORE_TEXT', 'coloured_revision_pages_and_revised_text_asteris'))]
 
 
 def _rev_i(rev):
@@ -834,10 +840,10 @@ def rev_lock_and_advance(meta):
     return cur, cur + 1
 
 TIMES_OF_DAY = ["DAY", "NIGHT", "MORNING", "AFTERNOON", "EVENING", "DAWN", "DUSK",
-                "LATER", "CONTINUOUS", "MOMENTS LATER", "SAME", "SUNSET", "SUNRISE"]
+                "LATER", "CONTINUOUS", _S('CORE_TEXT', 'moments_later'), "SAME", "SUNSET", "SUNRISE"]
 
 DEFAULT_META = {
-    "title": "", "written_by": "Written by", "author": "", "based_on": "",
+    "title": "", "written_by": _S('CORE_TEXT', 'written_by'), "author": "", "based_on": "",
     "contact": "", "draft_date": "", "copyright": "",
     "title_style": "film",
     "episode_title": "", "season_episode": "", "network": "", "production_company": "", "production_no": "",
@@ -865,7 +871,7 @@ DEFAULT_META = {
     "scenes_locked": False, "pages_locked": False, "lock_first": "",
 }
 
-SCENE_NUMBER_SIDES = [("both", "Both sides"), ("left", "Left margin only"), ("right", "Right margin only")]
+SCENE_NUMBER_SIDES = [("both", _S('CORE_TEXT', 'both_sides')), ("left", _S('CORE_TEXT', 'left_margin_only')), ("right", _S('CORE_TEXT', 'right_margin_only'))]
 OMITTED = "OMITTED"
 
 PDF_APP = "Kinowright"
@@ -931,7 +937,7 @@ def ensure_uids(elements):
 PLAIN = (0, "", "")
 
 CARD_COLORS = ["", "#FFF7B0", "#F9D0DC", "#CFE2F3", "#D2EBC8", "#F7C5B3", "#E1D3F0", "#D9D9D9"]
-CARD_COLOR_NAMES = ["None", "Yellow", "Pink", "Blue", "Green", "Orange", "Purple", "Grey"]
+CARD_COLOR_NAMES = [_S('CORE_TEXT', 'none'), _S('CORE_TEXT', 'yellow'), _S('CORE_TEXT', 'pink'), _S('CORE_TEXT', 'blue'), _S('CORE_TEXT', 'green'), _S('CORE_TEXT', 'orange'), _S('CORE_TEXT', 'purple'), _S('CORE_TEXT', 'grey')]
 
 ALIGN_KEYS = ("left", "center", "right", "justify")
 
@@ -1029,10 +1035,10 @@ def settle_revisions(elements):
         el.snap = (el.text, el.rev)
 
 
-TAG_DEFAULT_CATS = (("Cast Members", "#FFB3B3"), ("Props", "#FFD27F"), ("Wardrobe", "#C9B3FF"),
-                    ("Vehicles", "#9FD3FF"), ("Special Effects", "#FFA3E0"), ("Makeup & Hair", "#FFC9DE"),
-                    ("Set Dressing", "#BDE8A5"), ("Sound", "#A8EBE0"), ("Animals", "#E6D3A3"),
-                    ("Stunts", "#FF9F80"), ("Extras", "#D5D5D5"))
+TAG_DEFAULT_CATS = ((_S('CORE_TEXT', 'cast_members'), "#FFB3B3"), (_S('CORE_TEXT', 'props'), "#FFD27F"), (_S('CORE_TEXT', 'wardrobe'), "#C9B3FF"),
+                    (_S('CORE_TEXT', 'vehicles'), "#9FD3FF"), (_S('CORE_TEXT', 'special_effects'), "#FFA3E0"), (_S('CORE_TEXT', 'makeup_hair'), "#FFC9DE"),
+                    (_S('CORE_TEXT', 'set_dressing'), "#BDE8A5"), (_S('CORE_TEXT', 'sound'), "#A8EBE0"), (_S('CORE_TEXT', 'animals'), "#E6D3A3"),
+                    (_S('CORE_TEXT', 'stunts'), "#FF9F80"), (_S('CORE_TEXT', 'extras'), "#D5D5D5"))
 TAG_COLORS = ("#FFB3B3", "#FFD27F", "#FFF08A", "#BDE8A5", "#A8EBE0", "#9FD3FF", "#C9B3FF", "#FFA3E0",
               "#E6D3A3", "#FF9F80", "#D5D5D5", "#B8C4FF")
 
@@ -1245,9 +1251,9 @@ def tag_occurrences(elements, tb):
 def tag_report_text(elements, meta):
     tb = (meta or {}).get("tags")
     title = (meta.get("title") or "Untitled") if meta else "Untitled"
-    out = ["TAG REPORT  -  " + title, "=" * 70]
+    out = [_S('CORE_TEXT', 'tag_report_2') + title, "=" * 70]
     if not isinstance(tb, dict) or not any(sp for el in elements for sp in el.tags):
-        return "\n".join(out + ["", "Nothing in this script has been tagged."]) + "\n"
+        return "\n".join(out + ["", _S('CORE_TEXT', 'nothing_in_this_script_has_been_tagged')]) + "\n"
     nums, omitted, _r = analyze(elements, omit_thru(meta))
     lay = paginate(elements, meta=meta, include_empty=False)
     page_of = {}
@@ -1279,10 +1285,10 @@ def tag_report_text(elements, meta):
             key = (lab, pg)
             if key not in seen:
                 seen.add(key)
-                refs.append(("Sc " + lab if lab else "Before 1st scene") + (f" p.{pg}" if pg else ""))
+                refs.append(("Sc " + lab if lab else _S('CORE_TEXT', 'before_1st_scene')) + (f" p.{pg}" if pg else ""))
         return refs
 
-    out += ["", "BY CATEGORY", "-" * 70]
+    out += ["", _S('CORE_TEXT', 'by_category'), "-" * 70]
     for cat in tb["cats"]:
         mine = [t for t in tb["items"] if t["cat"] == cat["id"] and hits.get(t["id"])]
         if not mine:
@@ -1293,12 +1299,12 @@ def tag_report_text(elements, meta):
             out.append(f"  {t['name']}  ({len(lst)})")
             out.extend(textwrap.wrap("; ".join(scene_refs(lst)), 64, initial_indent="      ",
                                      subsequent_indent="      "))
-    out += ["", "", "BY SCENE", "-" * 70]
+    out += ["", "", _S('CORE_TEXT', 'by_scene'), "-" * 70]
     by_scene = collections.OrderedDict()
     for i in sorted({i for lst in hits.values() for i, _t in lst}):
         by_scene.setdefault(where[i][:3], set()).add(i)
     for (lab, head, pg), idxs in by_scene.items():
-        out += ["", (f"Scene {lab}  {head}" if lab else "Before the first scene") + (f"  (p. {pg})" if pg else "")]
+        out += ["", (f"Scene {lab}  {head}" if lab else _S('CORE_TEXT', 'before_the_first_scene')) + (f"  (p. {pg})" if pg else "")]
         per_cat = collections.defaultdict(list)
         for tid, lst in hits.items():
             if any(i in idxs for i, _t in lst):
@@ -1524,7 +1530,7 @@ def run_label(run):
 def run_text(run):
     if run["first"] == run["last"]:
         return OMITTED
-    return f"SCENES {run.get('lfirst', run['first'])} THRU {run.get('llast', run['last'])} {OMITTED}"
+    return _S('CORE_TEXT', 'scenes_v0_thru_v1_omitted', v0=run.get('lfirst', run['first']), v1=run.get('llast', run['last']), OMITTED=OMITTED)
 
 
 _LABEL_RE = re.compile(r"([A-Z]*)(\d+)([A-Z]*)")
@@ -2910,9 +2916,9 @@ class _Face:
         tt = self.tt
         fs = face["fstype"]
         if (fs & 0x0002) and not (fs & (0x0004 | 0x0008)):
-            raise FontError("its licence does not allow embedding in documents")
+            raise FontError(_S('CORE_TEXT', 'its_licence_does_not_allow_embedding_in'))
         if "CFF " in tt and hasattr(tt["CFF "].cff.topDictIndex[0], "ROS"):
-            raise FontError("CID-keyed CFF fonts are not supported")
+            raise FontError(_S('CORE_TEXT', 'cid_keyed_cff_fonts_are_not_supported'))
         self.upem = tt["head"].unitsPerEm or 1000
         self.cmap = tt.getBestCmap()
         self.order = tt.getGlyphOrder()
@@ -2963,16 +2969,16 @@ def font_status(family):
     if not family:
         return True, ""
     if not HAVE_FONTTOOLS:
-        return False, "Install the 'fonttools' package (pip install fonttools) to use other fonts."
+        return False, _S('CORE_TEXT', 'install_the_fonttools_package_pip_install_fontto')
     slots = resolve_font(family)
     if not slots:
-        return False, f"The font \"{family}\" is not installed on this computer."
+        return False, _S('CORE_TEXT', 'the_font_family_is_not_installed_on', family=family)
     try:
         _Face(slots[(False, False)][0])
     except FontError as ex:
-        return False, f"This font cannot be used in PDFs: {ex}."
+        return False, _S('CORE_TEXT', 'this_font_cannot_be_used_in_pdfs', ex=ex)
     except Exception as ex:
-        return False, f"This font could not be read: {ex}"
+        return False, _S('CORE_TEXT', 'this_font_could_not_be_read_ex', ex=ex)
     return True, ""
 
 
@@ -3010,8 +3016,7 @@ class _PdfFonts:
                 self._open()
             except Exception as ex:
                 self.slots = None
-                self.warnings.append(f"The font \"{self.family or 'Courier Kinowright'}\" "
-                                     f"could not be embedded ({ex}); the PDF uses Courier instead.")
+                self.warnings.append(_S('CORE_TEXT', 'the_font_v0_could_not_be_embedded', v0=self.family or 'Courier Kinowright', ex=ex))
 
     @property
     def custom(self):
@@ -3019,10 +3024,10 @@ class _PdfFonts:
 
     def _open(self):
         if not HAVE_FONTTOOLS:
-            raise FontError("the 'fonttools' package is not installed")
+            raise FontError(_S('CORE_TEXT', 'the_fonttools_package_is_not_installed'))
         found = resolve_font(self.family)
         if not found:
-            raise FontError("not installed on this computer")
+            raise FontError(_S('CORE_TEXT', 'not_installed_on_this_computer'))
         if not self.family:
             self.family = bundled_family()
         self.slots = {}
@@ -3083,9 +3088,8 @@ class _PdfFonts:
             face, fake_b, fake_i = self.slots[style]
             if fake_b or fake_i:
                 nm = {(True, False): "Bold", (False, True): "Italic", (True, True): "Bold Italic"}.get(style, "")
-                why = self.why.get(style) or "no matching font file was found"
-                self.warnings.append(f"The font \"{self.family}\" has no usable {nm} face ({why}); "
-                                     f"the PDF simulates {nm.lower()} text from another style.")
+                why = self.why.get(style) or _S('CORE_TEXT', 'no_matching_font_file_was_found')
+                self.warnings.append(_S('CORE_TEXT', 'the_font_v0_has_no_usable_nm', v0=self.family, nm=nm, why=why, v3=nm.lower()))
             if id(face) not in done:
                 done[id(face)] = self._write_face(face, style, add)
             res[self.prefix + str(1 + style[0] + 2 * style[1])] = done[id(face)]
@@ -3094,7 +3098,7 @@ class _PdfFonts:
             gone |= f.missing
         if gone:
             shown = " ".join(sorted(gone))[:40]
-            self.warnings.append(f"The font \"{self.family}\" has no glyph for: {shown}")
+            self.warnings.append(_S('CORE_TEXT', 'the_font_v0_has_no_glyph_for', v0=self.family, shown=shown))
         return res
 
     def _write_face(self, f, style, add):
@@ -3298,7 +3302,7 @@ class _PdfImages:
                 aid = add((f"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceGray "
                            f"/BitsPerComponent 8 /Filter /FlateDecode /Length {len(a)} >>\nstream\n").encode()
                           + a + b"\nendstream")
-                smask = f" /SMask {aid} 0 R"
+                smask = _S('CORE_TEXT', 'smask_aid_0_r', aid=aid)
             d = base64.b64decode(rec["rgb"])
             res[name] = add((f"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB "
                              f"/BitsPerComponent 8 /Filter /FlateDecode /Length {len(d)}{smask} >>\nstream\n").encode()
@@ -3314,19 +3318,19 @@ SERIES_FIELDS = ("episode_title", "season_episode", "network", "production_compa
 TITLE_FIELDS = ("title", "written_by", "author", "based_on", "contact", "copyright", "draft_date") + SERIES_FIELDS
 TITLE_META_KEYS = TITLE_FIELDS + ("title_style", "title_images")
 TITLE_SINGLE = ("written_by", "draft_date", "season_episode", "production_no")
-TITLE_HINTS = {"title": "UNTITLED", "written_by": "Written by", "author": "Author",
-               "based_on": "Based on / Source", "contact": "Contact", "copyright": "Copyright",
-               "draft_date": "Draft date", "episode_title": "Episode title",
-               "season_episode": "Season 1, Episode 1", "network": "Network / Platform",
-               "production_company": "Production company", "production_no": "Production #"}
-TITLE_STYLES = [("film", "Feature / single script"), ("series", "TV series episode")]
+TITLE_HINTS = {"title": "UNTITLED", "written_by": _S('CORE_TEXT', 'written_by'), "author": "Author",
+               "based_on": _S('CORE_TEXT', 'based_on_source'), "contact": "Contact", "copyright": "Copyright",
+               "draft_date": _S('CORE_TEXT', 'draft_date'), "episode_title": _S('CORE_TEXT', 'episode_title'),
+               "season_episode": _S('CORE_TEXT', 'season_1_episode_1'), "network": _S('CORE_TEXT', 'network_platform'),
+               "production_company": _S('CORE_TEXT', 'production_company'), "production_no": _S('CORE_TEXT', 'production')}
+TITLE_STYLES = [("film", _S('CORE_TEXT', 'feature_single_script')), ("series", _S('CORE_TEXT', 'tv_series_episode'))]
 _FILM_ORDER = ("title", "written_by", "author", "based_on", "contact", "copyright", "draft_date")
 _SERIES_ORDER = ("title", "season_episode", "episode_title", "written_by", "author", "based_on",
                  "network", "production_company", "contact", "copyright", "production_no", "draft_date")
-TITLE_IMAGE_SLOTS = [("top", "Top, centred above the title"), ("bottom_left", "Bottom left"),
-                     ("bottom_center", "Bottom centre"), ("bottom_right", "Bottom right")]
-SEASON_EPISODE_FORMATS = ["Season {s}, Episode {e}", "Season {s} - Episode {e}", "S{s:02d}E{e:02d}",
-                          "{s}x{e:02d}", "Episode {s}{e:02d}", "Episode {e}"]
+TITLE_IMAGE_SLOTS = [("top", _S('CORE_TEXT', 'top_centred_above_the_title')), ("bottom_left", _S('CORE_TEXT', 'bottom_left')),
+                     ("bottom_center", _S('CORE_TEXT', 'bottom_centre')), ("bottom_right", _S('CORE_TEXT', 'bottom_right'))]
+SEASON_EPISODE_FORMATS = [_S('CORE_TEXT', 'season_s_episode_e'), _S('CORE_TEXT', 'season_s_episode_e_2'), "S{s:02d}E{e:02d}",
+                          "{s}x{e:02d}", _S('CORE_TEXT', 'episode_s_e_02d'), _S('CORE_TEXT', 'episode_e')]
 
 
 def title_style(meta):
@@ -3339,7 +3343,7 @@ def title_visible(meta):
 
 def title_hint(meta, field):
     if field == "title" and title_style(meta) == "series":
-        return "SERIES TITLE"
+        return _S('CORE_TEXT', 'series_title')
     return TITLE_HINTS[field]
 
 
@@ -3560,9 +3564,9 @@ def _info_dict(meta) -> bytes:
     return ("<< " + " ".join(parts) + " >>").encode("ascii")
 
 
-WM_PAGES = [("all", "Every page (including the title page)"), ("script", "Script pages only"),
-            ("first", "First page only")]
-WM_LAYERS = [("behind", "Behind the text"), ("over", "On top of the text")]
+WM_PAGES = [("all", _S('CORE_TEXT', 'every_page_including_the_title_page')), ("script", _S('CORE_TEXT', 'script_pages_only')),
+            ("first", _S('CORE_TEXT', 'first_page_only'))]
+WM_LAYERS = [("behind", _S('CORE_TEXT', 'behind_the_text')), ("over", _S('CORE_TEXT', 'on_top_of_the_text'))]
 
 
 def watermark_settings(w):
@@ -3611,7 +3615,7 @@ def parse_page_range(spec, total):
             if 1 <= int(part) <= total:
                 out.add(int(part))
         else:
-            raise ValueError(f"Cannot read \"{part}\" as a page range (use e.g. 1-5, 8, 12-).")
+            raise ValueError(_S('CORE_TEXT', 'cannot_read_part_as_a_page_range', part=part))
     return sorted(out)
 
 
@@ -3672,7 +3676,7 @@ def build_pdf(elements, meta, title_page=True, warnings=None, rev_mode=None,
     if revised_only:
         chosen = [i for i in chosen if max([ln.rev for ln in lay.pages[i]] or [0]) > 0]
     if not chosen and not (reports_only and reports):
-        raise ValueError("There are no pages to print with these settings.")
+        raise ValueError(_S('CORE_TEXT', 'there_are_no_pages_to_print_with'))
     filtered = bool(pages and str(pages).strip()) or revised_only
 
     streams = []
@@ -3911,12 +3915,12 @@ def _hash_r6(pw, salt, udata):
     return k[:32]
 
 
-PDF_PERMISSIONS = [("print", "Printing"), ("hq_print", "High-quality printing"),
-                   ("copy", "Copying text and images"), ("modify", "Editing the document"),
-                   ("annotate", "Adding comments / notes"), ("forms", "Filling in form fields"),
-                   ("assemble", "Inserting / removing pages"), ("accessibility", "Reading with screen readers")]
-PDF_ENCRYPTION = [("AES-256", "AES 256-bit (recommended)"), ("AES-128", "AES 128-bit (older readers)"),
-                  ("RC4-128", "RC4 128-bit (very old readers)")]
+PDF_PERMISSIONS = [("print", _S('CORE_TEXT', 'printing')), ("hq_print", _S('CORE_TEXT', 'high_quality_printing')),
+                   ("copy", _S('CORE_TEXT', 'copying_text_and_images')), ("modify", _S('CORE_TEXT', 'editing_the_document')),
+                   ("annotate", _S('CORE_TEXT', 'adding_comments_notes')), ("forms", _S('CORE_TEXT', 'filling_in_form_fields')),
+                   ("assemble", _S('CORE_TEXT', 'inserting_removing_pages')), ("accessibility", _S('CORE_TEXT', 'reading_with_screen_readers'))]
+PDF_ENCRYPTION = [("AES-256", _S('CORE_TEXT', 'aes_256_bit_recommended')), ("AES-128", _S('CORE_TEXT', 'aes_128_bit_older_readers')),
+                  ("RC4-128", _S('CORE_TEXT', 'rc4_128_bit_very_old_readers'))]
 _PERM_BITS = {"print": 4, "modify": 8, "copy": 16, "annotate": 32, "forms": 256,
               "accessibility": 512, "assemble": 1024, "hq_print": 2048}
 
@@ -4058,7 +4062,7 @@ def _finish_pdf(streams, F, meta, page=None, gstates=None, security=None, extra_
     offs = []
     for n, body in enumerate(objs, 1):
         offs.append(len(out))
-        out.extend(f"{n} 0 obj\n".encode())
+        out.extend(_S('CORE_TEXT', 'n_0_obj', n=n).encode())
         out.extend(body)
         out.extend(b"\nendobj\n")
     start = len(out)
@@ -4069,7 +4073,7 @@ def _finish_pdf(streams, F, meta, page=None, gstates=None, security=None, extra_
     return bytes(out)
 
 
-def to_text(elements, meta, mark_kind=None, marks=None, line_kinds=None) -> str:
+def to_text(elements, meta, mark_kind=None, marks=None, line_kinds=None, spans=None) -> str:
     lay = paginate(elements, meta=meta, include_empty=False)
     base = 0
     first_marked = next((i for i, e in enumerate(elements) if e.kind == mark_kind), None)
@@ -4080,6 +4084,7 @@ def to_text(elements, meta, mark_kind=None, marks=None, line_kinds=None) -> str:
     for pn, pg in enumerate(lay.pages, 1):
         segs = collections.defaultdict(list)
         neg = collections.defaultdict(list)
+        kmap = {}
         for ln in pg:
             if ln.row < 0:
                 neg[ln.row].append((ln.col, ln.text))
@@ -4089,7 +4094,10 @@ def to_text(elements, meta, mark_kind=None, marks=None, line_kinds=None) -> str:
                     if right_on:
                         neg[ln.row].append((PAGE_RIGHT + 1, ln.num))
                 continue
-            segs[ln.row].append((ln.col, ln.justified()[0].rstrip()))
+            _t = ln.justified()[0].rstrip()
+            segs[ln.row].append((ln.col, _t))
+            if ln.src is not None and 0 <= ln.src < len(elements):
+                kmap[(ln.row, ln.col, _t)] = (elements[ln.src].kind, ln.src == first_marked)
             if ln.num is not None:
                 if left_on:
                     segs[ln.row].append((PAGE_LEFT - 2 - len(ln.num), ln.num))
@@ -4121,10 +4129,15 @@ def to_text(elements, meta, mark_kind=None, marks=None, line_kinds=None) -> str:
             for rr in borders:
                 if rr not in segs or not segs[rr]:
                     segs[rr] = [(L, "+" + "-" * (M - L - 1) + "+" + "-" * (R - M - 1) + "+")]
+        row_spans = {}
         for r in range((max(segs) + 1) if segs else 0):
             cur = ""
             for c, t in sorted(segs.get(r, [])):
-                cur += " " * max(0, c - len(cur)) + t
+                cur += " " * max(0, c - len(cur))
+                km = kmap.get((r, c, t))
+                if km is not None and t:
+                    row_spans.setdefault(r, []).append((len(cur), len(cur) + len(t), km[0], km[1]))
+                cur += t
             lines.append(cur)
         lines[0:0] = top_extra
         if lay.av:
@@ -4149,6 +4162,12 @@ def to_text(elements, meta, mark_kind=None, marks=None, line_kinds=None) -> str:
             off = (1 if lay.av else 0) + (1 if top_line else 0) + len(top_extra)
             rows = {ln.row for ln in pg if ln.src is not None and ln.src == first_marked}
             marks.extend(base + off + r for r in sorted(rows))
+        if spans is not None:
+            off = (1 if lay.av else 0) + (1 if top_line else 0) + len(top_extra)
+            for r, lst in row_spans.items():
+                if len(lst) == 1:
+                    lst = [(0, lst[0][1], lst[0][2], lst[0][3])]
+                spans[base + off + r] = lst
         if line_kinds is not None:
             off = (1 if lay.av else 0) + (1 if top_line else 0) + len(top_extra)
             for ln in pg:
@@ -4234,7 +4253,7 @@ def _to_html_av(elements, meta) -> str:
             (vid if side == "v" else aud).append(para(el, "margin:0.5em 0 0"))
         last = side
     table()
-    title = _html.escape(meta.get("title") or "A/V Script")
+    title = _html.escape(meta.get("title") or _S('CORE_TEXT', 'a_v_script'))
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s</title><style>body{background:#ddd}"
             ".page{font-family:'Courier New',Courier,monospace;font-size:12pt;background:#fff;max-width:7in;"
             "margin:2em auto;padding:1in}p{margin:0;white-space:pre-wrap}table{border-collapse:collapse;width:100%%;"
@@ -4297,10 +4316,10 @@ _SCENE_RE = re.compile(r"^\s*(INT|EXT|EST|INT\.?\s*/\s*EXT|EXT\.?\s*/\s*INT|I\s*
 def to_fountain(elements, meta) -> str:
     out = []
     keys = [("Title", "title"), ("Credit", "written_by"), ("Author", "author"),
-            ("Source", "based_on"), ("Draft date", "draft_date"),
+            ("Source", "based_on"), (_S('CORE_TEXT', 'draft_date'), "draft_date"),
             ("Contact", "contact"), ("Copyright", "copyright"),
-            ("Episode title", "episode_title"), ("Season episode", "season_episode"), ("Network", "network"),
-            ("Production company", "production_company"), ("Production number", "production_no")]
+            (_S('CORE_TEXT', 'episode_title'), "episode_title"), (_S('CORE_TEXT', 'season_episode'), "season_episode"), ("Network", "network"),
+            (_S('CORE_TEXT', 'production_company'), "production_company"), (_S('CORE_TEXT', 'production_number'), "production_no")]
     has_title = False
     for label, k in keys:
         v = (meta.get(k) or "").strip()
@@ -4586,7 +4605,7 @@ def to_fdx(elements, meta) -> bytes:
             para(meta[k])
             para("")
     if meta.get("author"):
-        para(meta.get("written_by") or "Written by")
+        para(meta.get("written_by") or _S('CORE_TEXT', 'written_by'))
         para("")
         for ln in meta["author"].split("\n"):
             para(ln)
@@ -4750,7 +4769,7 @@ def apply_cards(elements, cards):
             h.synopsis = (c.get("synopsis") or "").strip()
             h.card = c.get("color") or ""
         else:
-            txt = (c.get("heading") or "").strip().upper() or "NEW SCENE"
+            txt = (c.get("heading") or "").strip().upper() or _S('CORE_TEXT', 'new_scene')
             h = Element(SCENE, txt)
             h.synopsis = (c.get("synopsis") or "").strip()
             h.card = c.get("color") or ""
@@ -4788,7 +4807,7 @@ def cards_pdf(elements, meta=None, warnings=None) -> bytes:
                 s.append(f"q {_rgb(c['color'])} rg {x:.2f} {y0:.2f} {CWD:.2f} {CHT:.2f} re f Q\n")
             s.append(f"q 0.6 w [3 3] 0 d 0.5 G {x:.2f} {y0:.2f} {CWD:.2f} {CHT:.2f} re S Q\n")
             ty = y_top - PAD - 9
-            label = (f"{c['label']}  " if c.get("label") else "") + (c["heading"].strip().upper() or "(UNTITLED SCENE)")
+            label = (f"{c['label']}  " if c.get("label") else "") + (c["heading"].strip().upper() or _S('CORE_TEXT', 'untitled_scene'))
             if c["omit"]:
                 label += " [OMITTED]"
             for a, e in wrap_spans(label, cols)[:3]:
@@ -4918,12 +4937,12 @@ def script_stats(elements, meta=None):
 
 def stats_text(st):
     total = sum(r[3] for r in st["elements"]) or 1
-    out = [f"SCRIPT STATISTICS  -  {st['title']}", "=" * 50,
-           f"Pages (approx.):      {st['pages']}",
-           f"Scenes:               {st['scenes']}" + (f" ({st['omitted']} omitted)" if st["omitted"] else ""),
-           f"Speaking characters:  {st['speaking_characters']}", f"Unique locations:     {st['unique_locations']}",
-           f"Total words:          {st['total_words']}",
-           f"Dialogue share:       {st['dialogue_share']:.1f}% of words", "",
+    out = [_S('CORE_TEXT', 'script_statistics_v0', v0=st['title']), "=" * 50,
+           _S('CORE_TEXT', 'pages_approx_v0', v0=st['pages']),
+           f"Scenes:               {st['scenes']}" + (_S('CORE_TEXT', 'v0_omitted', v0=st['omitted']) if st["omitted"] else ""),
+           _S('CORE_TEXT', 'speaking_characters_v0', v0=st['speaking_characters']), _S('CORE_TEXT', 'unique_locations_v0', v0=st['unique_locations']),
+           _S('CORE_TEXT', 'total_words_v0', v0=st['total_words']),
+           _S('CORE_TEXT', 'dialogue_share_v0_1f_of_words', v0=st['dialogue_share']), "",
            f"{'Element':<16}{'Count':>8}{'Words':>9}"]
     for k, _lbl, n, w in st["elements"]:
         out.append(f"{k:<16}{n:>8}{w:>9}")
@@ -4948,11 +4967,11 @@ def report_text(kind, elements, meta) -> str:
     out = []
     if kind == "characters":
         speak = character_stats(elements)
-        out += ["CHARACTER REPORT", "=" * 60, f"{'Character':<28}{'Speeches':>9}{'Words':>8}{'Scenes':>8}"]
+        out += [_S('CORE_TEXT', 'character_report_2'), "=" * 60, f"{'Character':<28}{'Speeches':>9}{'Words':>8}{'Scenes':>8}"]
         for name, (n, w, scn) in sorted(speak.items(), key=lambda kv: -kv[1][1]):
             out.append(f"{name[:27]:<28}{n:>9}{w:>8}{len(scn):>8}")
     elif kind == "scenes":
-        out += ["SCENE REPORT", "=" * 70, f"{'#':>4}  {'Page':>4}  Heading"]
+        out += [_S('CORE_TEXT', 'scene_report_2'), "=" * 70, f"{'#':>4}  {'Page':>4}  Heading"]
         n = 0
         for e in all_elements:
             if e.kind == SCENE and e.text.strip():
@@ -4969,29 +4988,29 @@ def report_text(kind, elements, meta) -> str:
                 locs[loc][0] += 1
                 if pre:
                     locs[loc][1].add(pre.replace(" ", ""))
-        out += ["LOCATION REPORT", "=" * 60, f"{'Location':<36}{'Scenes':>7}  Int/Ext"]
+        out += [_S('CORE_TEXT', 'location_report_2'), "=" * 60, f"{'Location':<36}{'Scenes':>7}  Int/Ext"]
         for loc, (n, pres) in sorted(locs.items(), key=lambda kv: -kv[1][0]):
             out.append(f"{loc[:35]:<36}{n:>7}  {', '.join(sorted(pres))}")
     elif kind == "notes":
         found = collect_notes(all_elements)
-        out += ["SCRIPT NOTES  -  " + (meta.get("title") or "Untitled"), "=" * 70,
-                "(Script notes are private: they are never printed in the script.)", ""]
+        out += [_S('CORE_TEXT', 'script_notes_2') + (meta.get("title") or "Untitled"), "=" * 70,
+                _S('CORE_TEXT', 'script_notes_are_private_they_are_never'), ""]
         if not found:
-            out.append("There are no script notes.")
+            out.append(_S('CORE_TEXT', 'there_are_no_script_notes'))
         last_scene = object()
         for _i, scene, k, text, note in found:
             if scene != last_scene:
                 last_scene = scene
                 out.append("")
-                out.append(f"Scene {scene}" if scene is not None else "Before the first scene")
+                out.append(f"Scene {scene}" if scene is not None else _S('CORE_TEXT', 'before_the_first_scene'))
             snippet = " ".join(text.split())
             snippet = (snippet[:50].rstrip() + "...") if len(snippet) > 50 else snippet
             out.append(f"  [{k}] {snippet}" if snippet else f"  [{k}]")
             out.extend(textwrap.wrap(note, 66, initial_indent="      > ", subsequent_indent="        ") or ["      >"])
     elif kind == "cards":
-        out += ["INDEX CARDS  -  " + (meta.get("title") or "Untitled"), "=" * 70]
+        out += [_S('CORE_TEXT', 'index_cards') + (meta.get("title") or "Untitled"), "=" * 70]
         for c in scene_cards(all_elements, meta):
-            head = (f"{c['label']:>3}" if c.get("label") else "  -") + "  " + (c["heading"].strip().upper() or "(untitled scene)")
+            head = (f"{c['label']:>3}" if c.get("label") else "  -") + "  " + (c["heading"].strip().upper() or _S('CORE_TEXT', 'untitled_scene_2'))
             if c["omit"]:
                 head += "   [OMITTED]"
             if c["page"]:
@@ -5005,10 +5024,10 @@ def report_text(kind, elements, meta) -> str:
     return "\n".join(out) + "\n"
 
 
-REPORT_KINDS = [("cast", "Cast List"), ("sets", "Set List (INT / EXT locations)"),
-                ("daynight", "Day / Night Breakdown"), ("scenelist", "Scene List"),
-                ("stats", "Script Statistics"), ("notes", "Script Notes"), ("tags", "Tag Report"),
-                ("dialogue", "Dialogue by Character"), ("revisions", "Revision Report")]
+REPORT_KINDS = [("cast", "Cast List"), ("sets", _S('CORE_TEXT', 'set_list_int_ext_locations')),
+                ("daynight", _S('CORE_TEXT', 'day_night_breakdown')), ("scenelist", _S('CORE_TEXT', 'scene_list')),
+                ("stats", _S('CORE_TEXT', 'script_statistics')), ("notes", _S('CORE_TEXT', 'script_notes')), ("tags", _S('CORE_TEXT', 'tag_report')),
+                ("dialogue", _S('CORE_TEXT', 'dialogue_by_character')), ("revisions", _S('CORE_TEXT', 'revision_report'))]
 EXTRA_REPORTS = ("dialogue", "revisions")
 REPORT_DEFAULT = ("cast", "sets", "daynight")
 _TOD_MAP = {"DAY": "DAY", "MORNING": "DAY", "AFTERNOON": "DAY", "NOON": "DAY", "MIDDAY": "DAY", "DAYTIME": "DAY",
@@ -5085,7 +5104,7 @@ def scene_breakdown(elements, meta=None):
             close()
             pre, loc, tod = parse_heading(e.text)
             prev = _tod_group(tod, prev)
-            cur = {"num": nums[i], "heading": " ".join(e.text.split()).upper(), "ie": _int_ext(pre), "loc": loc or "(NO LOCATION)",
+            cur = {"num": nums[i], "heading": " ".join(e.text.split()).upper(), "ie": _int_ext(pre), "loc": loc or _S('CORE_TEXT', 'no_location'),
                    "tod": tod, "grp": prev, "label": elements[i].snum or str(nums[i]),
                    "page": (lay.page_labels[lay.scene_pages[nums[i]] - 1] if lay.scene_pages.get(nums[i]) else None), "lines": height.get(i, 0.0), "chars": []}
             scenes.append(cur)
@@ -5219,18 +5238,18 @@ def build_report(kind, elements, meta=None):
         rows = [[str(k + 1), n, str(stats[n]["speeches"]), str(stats[n]["words"]), str(len(stats[n]["scenes"])),
                  (f"sc {stats[n]['first']}, p.{pages.get(stats[n]['first'], '?')}" if stats[n]["first"] is not None else "-")]
                 for k, n in enumerate(order)]
-        rpt.text("Speaking characters in order of first appearance.")
+        rpt.text(_S('CORE_TEXT', 'speaking_characters_in_order_of_first_appearance'))
         rpt.blank()
         rpt.table([("#", 3, "r", False), ("CHARACTER", None, "l", False), ("SPEECHES", 8, "r", True),
                    ("WORDS", 6, "r", True), ("SCENES", 6, "r", True), ("FIRST", 12, "l", True)], rows,
                   total=["", f"{len(order)} characters", str(sum(stats[n]["speeches"] for n in order)),
                          str(sum(stats[n]["words"] for n in order)), "", ""])
         rpt.blank()
-        rpt.text("SCENES BY CHARACTER", bold=True)
+        rpt.text(_S('CORE_TEXT', 'scenes_by_character'), bold=True)
         for n in order:
             rpt.text(f"{n}: {_ranges(stats[n]['scenes']) or '-'}")
     elif kind == "sets":
-        rpt.text(f"{len(scenes)} scenes, {fmt_eighths(total_len)} pages.")
+        rpt.text(_S('CORE_TEXT', 'v0_scenes_v1_pages', v0=len(scenes), v1=fmt_eighths(total_len)))
         for ie in IE_GROUPS:
             locs = collections.OrderedDict()
             for s in scenes:
@@ -5241,7 +5260,7 @@ def build_report(kind, elements, meta=None):
             if not locs:
                 continue
             rpt.blank()
-            rpt.text({"INT": "INTERIORS", "EXT": "EXTERIORS", "INT/EXT": "INTERIOR / EXTERIOR", "": "NO INT / EXT GIVEN"}[ie],
+            rpt.text({"INT": "INTERIORS", "EXT": "EXTERIORS", "INT/EXT": _S('CORE_TEXT', 'interior_exterior'), "": _S('CORE_TEXT', 'no_int_ext_given')}[ie],
                      bold=True)
             rows = [[f"{loc}\n  Scenes: {_ranges(d['n'])}", str(len(d["n"])), fmt_eighths(d["len"])]
                     for loc, d in sorted(locs.items())]
@@ -5264,13 +5283,13 @@ def build_report(kind, elements, meta=None):
             if not sel:
                 continue
             rpt.blank()
-            rpt.text(f"{g}  -  {len(sel)} scenes, {fmt_eighths(sum(s['eighths'] for s in sel))} pages", bold=True)
-            rpt.table([("SC", 4, "r", False), ("PG", 4, "r", False), ("LENGTH", 6, "r", False), ("SCENE HEADING", None, "l", False)],
+            rpt.text(_S('CORE_TEXT', 'g_v1_scenes_v2_pages', g=g, v1=len(sel), v2=fmt_eighths(sum(s['eighths'] for s in sel))), bold=True)
+            rpt.table([("SC", 4, "r", False), ("PG", 4, "r", False), ("LENGTH", 6, "r", False), (_S('CORE_TEXT', 'scene_heading'), None, "l", False)],
                       [[s["label"], str(s["page"] or ""), fmt_eighths(s["eighths"]), s["heading"]] for s in sel])
     elif kind == "scenelist":
         rows = [[s["label"], str(s["page"] or ""), fmt_eighths(s["eighths"]),
                  s["heading"] + ("\n  Cast: " + ", ".join(s["chars"]) if s["chars"] else "")] for s in scenes]
-        rpt.table([("SC", 4, "r", False), ("PG", 4, "r", False), ("LENGTH", 6, "r", False), ("SCENE HEADING / CAST", None, "l", False)],
+        rpt.table([("SC", 4, "r", False), ("PG", 4, "r", False), ("LENGTH", 6, "r", False), (_S('CORE_TEXT', 'scene_heading_cast'), None, "l", False)],
                   rows, total=["", "", fmt_eighths(total_len), f"{len(scenes)} scenes"])
     return rpt
 
@@ -5292,15 +5311,15 @@ def report_blocks(kind, elements, meta=None):
         _n, om, _runs = analyze(elements)
         printed = [e for e, o in zip(elements, om) if not o]
     if kind == "characters":
-        label = "Character Report"
+        label = _S('CORE_TEXT', 'character_report')
         rows = [[name, str(n), str(w), str(len(scn))]
                 for name, (n, w, scn) in sorted(character_stats(printed).items(), key=lambda kv: -kv[1][1])]
         if rows:
             blocks.append(("table", [("Character", "l"), ("Speeches", "r"), ("Words", "r"), ("Scenes", "r")], rows, None))
         else:
-            blocks.append(("text", "There are no speaking characters."))
+            blocks.append(("text", _S('CORE_TEXT', 'there_are_no_speaking_characters')))
     elif kind == "scenes":
-        label = "Scene Report"
+        label = _S('CORE_TEXT', 'scene_report')
         lay = paginate(elements, meta=meta, include_empty=False)
         rows, n = [], 0
         for e in elements:
@@ -5312,9 +5331,9 @@ def report_blocks(kind, elements, meta=None):
         if rows:
             blocks.append(("table", [("#", "r"), ("Page", "r"), ("Heading", "l"), ("Status", "l")], rows, None))
         else:
-            blocks.append(("text", "There are no scenes."))
+            blocks.append(("text", _S('CORE_TEXT', 'there_are_no_scenes')))
     elif kind == "locations":
-        label = "Location Report"
+        label = _S('CORE_TEXT', 'location_report')
         locs = collections.defaultdict(lambda: [0, set()])
         for e in printed:
             if e.kind == SCENE and e.text.strip():
@@ -5326,10 +5345,10 @@ def report_blocks(kind, elements, meta=None):
         if rows:
             blocks.append(("table", [("Location", "l"), ("Scenes", "r"), ("Int/Ext", "l")], rows, None))
         else:
-            blocks.append(("text", "There are no locations."))
+            blocks.append(("text", _S('CORE_TEXT', 'there_are_no_locations')))
     elif kind == "notes":
-        label = "Script Notes"
-        blocks.append(("text", "Script notes are private: they are never printed in the script."))
+        label = _S('CORE_TEXT', 'script_notes')
+        blocks.append(("text", _S('CORE_TEXT', 'script_notes_are_private_they_are_never_2')))
         rows = []
         for _i, scene, k, text, note in collect_notes(elements):
             snippet = " ".join(text.split())
@@ -5338,23 +5357,23 @@ def report_blocks(kind, elements, meta=None):
         if rows:
             blocks.append(("table", [("Scene", "r"), ("Element", "l"), ("Text", "l"), ("Note", "l")], rows, None))
         else:
-            blocks.append(("text", "There are no script notes."))
+            blocks.append(("text", _S('CORE_TEXT', 'there_are_no_script_notes')))
     elif kind == "cards":
-        label = "Index Card Report"
+        label = _S('CORE_TEXT', 'index_card_report')
         rows = []
         for c in scene_cards(elements, meta):
             body = " ".join((c["synopsis"].strip() or c["auto"] or "").split())
-            rows.append([c["label"] or "-", c["page"] or "", (c["heading"].strip().upper() or "(untitled scene)"),
+            rows.append([c["label"] or "-", c["page"] or "", (c["heading"].strip().upper() or _S('CORE_TEXT', 'untitled_scene_2')),
                          "Omitted" if c["omit"] else "", body])
         if rows:
             blocks.append(("table", [("#", "r"), ("Page", "r"), ("Heading", "l"), ("Status", "l"), ("Synopsis", "l")], rows, None))
         else:
-            blocks.append(("text", "There are no index cards."))
+            blocks.append(("text", _S('CORE_TEXT', 'there_are_no_index_cards')))
     elif kind == "tags":
-        label = "Tag Report"
+        label = _S('CORE_TEXT', 'tag_report')
         tb = meta.get("tags")
         if not isinstance(tb, dict) or not any(sp for el in elements for sp in el.tags):
-            blocks.append(("text", "Nothing in this script has been tagged."))
+            blocks.append(("text", _S('CORE_TEXT', 'nothing_in_this_script_has_been_tagged')))
             return label, sub, blocks
         nums, omitted, _r = analyze(elements, omit_thru(meta))
         lay = paginate(elements, meta=meta, include_empty=False)
@@ -5387,9 +5406,9 @@ def report_blocks(kind, elements, meta=None):
                     pg = page_of.get(i, "")
                     if (lab, pg) not in seen:
                         seen.add((lab, pg))
-                        refs.append(("Sc " + lab if lab else "Before 1st scene") + (f" p.{pg}" if pg else ""))
+                        refs.append(("Sc " + lab if lab else _S('CORE_TEXT', 'before_1st_scene')) + (f" p.{pg}" if pg else ""))
                 rows.append([cat["name"], t["name"], str(len(hits[t["id"]])), "; ".join(refs)])
-        blocks.append(("heading", "By category"))
+        blocks.append(("heading", _S('CORE_TEXT', 'by_category_2')))
         blocks.append(("table", [("Category", "l"), ("Tag", "l"), ("Count", "r"), ("Where", "l")], rows, None))
         by_scene = collections.OrderedDict()
         for i in sorted({i for lst in hits.values() for i in lst}):
@@ -5404,7 +5423,7 @@ def report_blocks(kind, elements, meta=None):
             parts = [f"{cat['name']}: " + ", ".join(sorted(per_cat[cat["id"]], key=str.casefold))
                      for cat in tb["cats"] if per_cat.get(cat["id"])]
             srows.append([lab or "-", pg, head, "  \u00b7  ".join(parts)])
-        blocks.append(("heading", "By scene"))
+        blocks.append(("heading", _S('CORE_TEXT', 'by_scene_2')))
         blocks.append(("table", [("Scene", "r"), ("Page", "r"), ("Heading", "l"), ("Tags", "l")], srows, None))
     return label, sub, blocks
 
@@ -5446,7 +5465,7 @@ def report_streams(F, kinds, elements, meta, wm=None, wm_F=None):
             s.append(F.text(x0, hy, rpt.title, True))
             s.append(F.text(right - F.width(today), hy, today))
             s.append(F.text(x0, hy - 12, rpt.sub + ("  (continued)" if n else "")))
-            pn = f"Page {n + 1} of {len(pages)}"
+            pn = _S('CORE_TEXT', 'page_v0_of_v1', v0=n + 1, v1=len(pages))
             s.append(F.text(right - F.width(pn), hy - 12, pn))
             s.append(f"q 0.75 w {x0:.2f} {hy - 18:.2f} m {right:.2f} {hy - 18:.2f} l S Q\n")
             for r, cells in enumerate(pg):
@@ -5494,12 +5513,12 @@ def encrypt_bytes(data, password):
 def decrypt_bytes(blob, password):
     import hmac
     if not blob.startswith(ENC_MAGIC) or len(blob) < len(ENC_MAGIC) + 32 + 32:
-        raise ValueError("This is not a protected script.")
+        raise ValueError(_S('CORE_TEXT', 'this_is_not_a_protected_script'))
     o = len(ENC_MAGIC)
     salt, nonce, body, mac = blob[o:o + 16], blob[o + 16:o + 32], blob[o + 32:-32], blob[-32:]
     ek, mk = _file_keys(password, salt)
     if not hmac.compare_digest(hmac.new(mk, blob[:-32], hashlib.sha256).digest(), mac):
-        raise WrongPassword("That password is not right (or the file is damaged).")
+        raise WrongPassword(_S('CORE_TEXT', 'that_password_is_not_right_or_the'))
     return aes_ctr(ek, nonce, body)
 
 
@@ -5521,11 +5540,11 @@ _RO_ROUNDS = 100_000
 _RO_MAX = 256 * 1024 * 1024
 
 RO_PERMS = [
-    ("copy", "Copy text to the clipboard", False),
-    ("save_as", "Save an editable copy (Save As, Save as Template)", False),
-    ("export", "Export (PDF, Final Draft, Fountain, HTML, text), reports and index cards", False),
-    ("print", "Print / print preview", False),
-    ("table_read", "Table read (read the script aloud)", True),
+    ("copy", _S('CORE_TEXT', 'copy_text_to_the_clipboard'), False),
+    ("save_as", _S('CORE_TEXT', 'save_an_editable_copy_save_as_save'), False),
+    ("export", _S('CORE_TEXT', 'export_pdf_final_draft_fountain_html_text'), False),
+    ("print", _S('CORE_TEXT', 'print_print_preview'), False),
+    ("table_read", _S('CORE_TEXT', 'table_read_read_the_script_aloud'), True),
 ]
 RO_PERM_KEYS = [k for k, _l, _d in RO_PERMS]
 
@@ -5587,7 +5606,7 @@ def _ro_parts(raw):
             names = [i.filename for i in infos]
             if (z.comment != RO_MAGIC or sorted(names) != sorted([RO_MANIFEST, RO_PAYLOAD, RO_SIGNATURE])
                     or any(i.compress_type != zipfile.ZIP_STORED or i.file_size > _RO_MAX for i in infos)):
-                raise TamperedFile("This read-only script has been modified, so Kinowright will not open it.")
+                raise TamperedFile(_S('CORE_TEXT', 'this_read_only_script_has_been_modified'))
             manifest, payload, sig = z.read(RO_MANIFEST), z.read(RO_PAYLOAD), z.read(RO_SIGNATURE)
         info = json.loads(manifest.decode("utf-8"))
         if not isinstance(info, dict) or info.get("format") != "KWX-RO" or info.get("version") != 1:
@@ -5596,7 +5615,7 @@ def _ro_parts(raw):
     except TamperedFile:
         raise
     except Exception:
-        raise TamperedFile("This read-only script is damaged or has been modified, so Kinowright will not open it.")
+        raise TamperedFile(_S('CORE_TEXT', 'this_read_only_script_is_damaged_or'))
     return manifest, info, payload, sig
 
 
@@ -5615,12 +5634,12 @@ def load_restricted(raw, password=None):
     import hmac
     manifest, info, payload, sig = _ro_parts(raw)
     if info.get("password") and not password:
-        raise PasswordRequired("This script is password protected.")
+        raise PasswordRequired(_S('CORE_TEXT', 'this_script_is_password_protected'))
     ek, mk = _ro_keys(password if info.get("password") else None, base64.b64decode(info["salt"]))
     if not hmac.compare_digest(_ro_mac(mk, manifest, payload), sig):
         if info.get("password"):
-            raise WrongPassword("That password is not right (or the file has been modified).")
-        raise TamperedFile("This read-only script has been modified, so Kinowright will not open it.")
+            raise WrongPassword(_S('CORE_TEXT', 'that_password_is_not_right_or_the_2'))
+        raise TamperedFile(_S('CORE_TEXT', 'this_read_only_script_has_been_modified'))
     perms = info.get("perms") if isinstance(info.get("perms"), dict) else {}
     perms = {k: perms.get(k) is True for k in RO_PERM_KEYS}
     return aes_ctr(ek, base64.b64decode(info["nonce"]), payload), perms
@@ -5669,7 +5688,7 @@ def _osf_title_paras(meta):
     out.append((meta.get("title") or "", "center", "Title"))
     out += [("", "center", "")] * 3
     if meta.get("author"):
-        out += [(meta.get("written_by") or "Written by", "center", ""), ("", "center", "")]
+        out += [(meta.get("written_by") or _S('CORE_TEXT', 'written_by'), "center", ""), ("", "center", "")]
         out.append((meta["author"], "center", "Author"))
     out += [("", "", "")] * 12
     for k, bm in (("copyright", "Copyright"), ("draft_date", "Draft"), ("contact", "Contact")):
@@ -5681,7 +5700,7 @@ def _osf_title_paras(meta):
 def to_osf(elements, meta) -> bytes:
     import uuid
     meta = dict(meta)
-    root = ET.Element("document", {"type": "Open Screenplay Format document", "version": "40"})
+    root = ET.Element("document", {"type": _S('CORE_TEXT', 'open_screenplay_format_document'), "version": "40"})
     ET.SubElement(root, "info", uuid=str(uuid.uuid4()).upper(), draft_uuid=str(uuid.uuid4()).upper())
     ET.SubElement(root, "settings", {
         "page_width": str(round(float(meta.get("page_w_in") or 8.5) * 254)),
@@ -5797,10 +5816,10 @@ def to_osf(elements, meta) -> bytes:
     for group, tag, vals in (
             ("scene_intros", "scene_intro", ["INT.", "EXT.", "INT./EXT."]),
             ("scene_times", "scene_time", ["DAY", "NIGHT", "MORNING", "AFTERNOON", "EVENING", "LATER",
-                                          "MOMENTS LATER", "CONTINUOUS", "THE NEXT DAY"]),
+                                          _S('CORE_TEXT', 'moments_later'), "CONTINUOUS", _S('CORE_TEXT', 'the_next_day')]),
             ("extensions", "extension", ["(V.O.)", "(O.S.)", "(O.C.)", "(SUBTITLE)"]),
-            ("transitions", "transition", ["CUT TO:", "FADE IN:", "FADE OUT", "FADE TO:", "DISSOLVE TO:",
-                                           "BACK TO:", "MATCH CUT TO:", "JUMP CUT TO:", "FADE TO BLACK"])):
+            ("transitions", "transition", [_S('CORE_TEXT', 'cut_to'), _S('CORE_TEXT', 'fade_in'), _S('CORE_TEXT', 'fade_out'), _S('CORE_TEXT', 'fade_to'), _S('CORE_TEXT', 'dissolve_to'),
+                                           _S('CORE_TEXT', 'back_to'), _S('CORE_TEXT', 'match_cut_to'), _S('CORE_TEXT', 'jump_cut_to'), _S('CORE_TEXT', 'fade_to_black')])):
         g = ET.SubElement(lists, group)
         for v in vals:
             ET.SubElement(g, tag, name=v)
@@ -5945,7 +5964,7 @@ def _read_zipped(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         info = z.getinfo(ZIP_SCRIPT)
         if info.file_size > 512 * 1024 * 1024:
-            raise ValueError("This script file is too large to open.")
+            raise ValueError(_S('CORE_TEXT', 'this_script_file_is_too_large_to'))
         return z.read(info)
 
 
@@ -5998,7 +6017,7 @@ def load_native_ex(path, password=None):
         raw, perms = load_restricted(raw, password)
     elif raw.startswith(ENC_MAGIC):
         if not password:
-            raise PasswordRequired("This script is password protected.")
+            raise PasswordRequired(_S('CORE_TEXT', 'this_script_is_password_protected'))
         raw = decrypt_bytes(raw, password)
     kind = _zip_kind(raw)
     if kind == "kwx":

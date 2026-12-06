@@ -20,10 +20,15 @@ import textwrap
 import zlib
 
 import scriptcore as sc
+import strings
 
 # --------------------------------------------------------------------------------------
 # Format Assistant
 # --------------------------------------------------------------------------------------
+
+def _S(_group, _key, **kw):
+    text = getattr(strings, _group)[_key]
+    return text.format(**kw) if kw else text
 
 CODE_EMPTY = "empty"
 CODE_SPACES = "spaces"
@@ -38,16 +43,16 @@ CODE_EMPTY_SCENE = "empty_scene"
 
 # what the Format Assistant looks for, in the order shown in its options
 CHECKS = [
-    (CODE_EMPTY, "Empty paragraphs"),
-    (CODE_SPACES, "Extra spaces (double, leading or trailing)"),
-    (CODE_NO_PREFIX, "Scene headings without INT. / EXT."),
-    (CODE_NO_TOD, "Scene headings without a time of day"),
-    (CODE_EMPTY_SCENE, "Scene headings followed straight by another heading"),
-    (CODE_CUE_NO_SPEECH, "Character names with no dialogue under them"),
-    (CODE_SPEECH_NO_CUE, "Dialogue or parentheticals with no character name"),
-    (CODE_PAREN, "Parentheticals missing their brackets"),
-    (CODE_VARIANT, "Character names that look like typos of another name"),
-    (CODE_REPEAT, "Repeated words (the the)"),
+    (CODE_EMPTY, _S('EXTRAS_TEXT', 'empty_paragraphs')),
+    (CODE_SPACES, _S('EXTRAS_TEXT', 'extra_spaces_double_leading_or_trailing')),
+    (CODE_NO_PREFIX, _S('EXTRAS_TEXT', 'scene_headings_without_int_ext')),
+    (CODE_NO_TOD, _S('EXTRAS_TEXT', 'scene_headings_without_a_time_of_day')),
+    (CODE_EMPTY_SCENE, _S('EXTRAS_TEXT', 'scene_headings_followed_straight_by_another_head')),
+    (CODE_CUE_NO_SPEECH, _S('EXTRAS_TEXT', 'character_names_with_no_dialogue_under_them')),
+    (CODE_SPEECH_NO_CUE, _S('EXTRAS_TEXT', 'dialogue_or_parentheticals_with_no_character_nam')),
+    (CODE_PAREN, _S('EXTRAS_TEXT', 'parentheticals_missing_their_brackets')),
+    (CODE_VARIANT, _S('EXTRAS_TEXT', 'character_names_that_look_like_typos_of')),
+    (CODE_REPEAT, _S('EXTRAS_TEXT', 'repeated_words_the_the')),
 ]
 ALL_CODES = tuple(c for c, _l in CHECKS)
 
@@ -70,7 +75,7 @@ class Issue:
         self.fix, self.fix_label, self.arg = fix, fix_label, arg
 
     def __repr__(self):
-        return f"Issue({self.i}, {self.code!r}, {self.msg!r})"
+        return _S('EXTRAS_TEXT', 'issue_v0_v1_r_v2_r', v0=self.i, v1=self.code, v2=self.msg)
 
 
 def reflow_fmt(old, new, fmt):
@@ -170,45 +175,45 @@ def format_issues(elements, meta=None, codes=None):
         label = sc.label(e.kind)
         if _is_blank(e):
             if CODE_EMPTY in want and n > 1:
-                out.append(Issue(i, CODE_EMPTY, f"Empty {label.lower()} paragraph", "delete", "Delete it"))
+                out.append(Issue(i, CODE_EMPTY, _S('EXTRAS_TEXT', 'empty_v0_paragraph', v0=label.lower()), "delete", _S('EXTRAS_TEXT', 'delete_it')))
             continue
         if CODE_SPACES in want and e.kind != sc.CAST and _tidy_spaces(text) != text:
-            out.append(Issue(i, CODE_SPACES, f"{label}: extra spaces", "spaces", "Remove the extra spaces"))
+            out.append(Issue(i, CODE_SPACES, _S('EXTRAS_TEXT', 'label_extra_spaces', label=label), "spaces", _S('EXTRAS_TEXT', 'remove_the_extra_spaces')))
         if e.kind == sc.SCENE:
             pre, loc, tod = sc.parse_heading(text)
             if CODE_NO_PREFIX in want and not pre:
-                out.append(Issue(i, CODE_NO_PREFIX, "Scene heading has no INT. or EXT."))
+                out.append(Issue(i, CODE_NO_PREFIX, _S('EXTRAS_TEXT', 'scene_heading_has_no_int_or_ext')))
             elif CODE_NO_TOD in want and loc and not tod:
-                out.append(Issue(i, CODE_NO_TOD, "Scene heading has no time of day (DAY, NIGHT ...)"))
+                out.append(Issue(i, CODE_NO_TOD, _S('EXTRAS_TEXT', 'scene_heading_has_no_time_of_day')))
             if CODE_EMPTY_SCENE in want:
                 j = next_real(i)
                 if j is not None and elements[j].kind == sc.SCENE and elements[j].text.strip():
-                    out.append(Issue(i, CODE_EMPTY_SCENE, "Scene heading is followed by another scene heading"))
+                    out.append(Issue(i, CODE_EMPTY_SCENE, _S('EXTRAS_TEXT', 'scene_heading_is_followed_by_another_scene')))
         elif e.kind == sc.CHARACTER:
             if CODE_CUE_NO_SPEECH in want:
                 j = next_real(i)
                 if j is None or elements[j].kind not in _SPEECH_KINDS:
-                    out.append(Issue(i, CODE_CUE_NO_SPEECH, f"{sc.clean_name(text)} has nothing to say"))
+                    out.append(Issue(i, CODE_CUE_NO_SPEECH, _S('EXTRAS_TEXT', 'v0_has_nothing_to_say', v0=sc.clean_name(text))))
             if CODE_VARIANT in want:
                 base, tail = _name_base(text)
                 key = sc.clean_name(text)
                 if key in variants:
-                    out.append(Issue(i, CODE_VARIANT, f"{key} may be a typo of {variants[key]}", "rename",
-                                     f"Change to {variants[key]}", arg=(key, variants[key])))
+                    out.append(Issue(i, CODE_VARIANT, _S('EXTRAS_TEXT', 'key_may_be_a_typo_of_v1', key=key, v1=variants[key]), "rename",
+                                     _S('EXTRAS_TEXT', 'change_to_v0', v0=variants[key]), arg=(key, variants[key])))
         elif e.kind in (sc.DIALOGUE, sc.PAREN):
             if CODE_SPEECH_NO_CUE in want:
                 j = prev_real(i)
                 if j is None or elements[j].kind not in (sc.CHARACTER,) + _SPEECH_KINDS:
-                    out.append(Issue(i, CODE_SPEECH_NO_CUE, f"{label} with no character name above it",
-                                     "to_action", "Change to Action"))
+                    out.append(Issue(i, CODE_SPEECH_NO_CUE, _S('EXTRAS_TEXT', 'label_with_no_character_name_above_it', label=label),
+                                     "to_action", _S('EXTRAS_TEXT', 'change_to_action')))
             if e.kind == sc.PAREN and CODE_PAREN in want and not paren_wrapped:
                 t = text.strip()
                 if not (t.startswith("(") and t.endswith(")")):
-                    out.append(Issue(i, CODE_PAREN, "Parenthetical is missing its ( )", "wrap", "Add the brackets"))
+                    out.append(Issue(i, CODE_PAREN, _S('EXTRAS_TEXT', 'parenthetical_is_missing_its'), "wrap", _S('EXTRAS_TEXT', 'add_the_brackets')))
         if CODE_REPEAT in want and e.kind in _TEXT_KINDS and _drop_repeats(text) != text:
             m = next((m for m in _REPEAT_RE.finditer(text) if m.group(1).lower() not in _REPEAT_OK), None)
             word = m.group(1) if m else ""
-            out.append(Issue(i, CODE_REPEAT, f"The word \"{word}\" is repeated", "repeat", "Remove the repeat"))
+            out.append(Issue(i, CODE_REPEAT, _S('EXTRAS_TEXT', 'the_word_word_is_repeated', word=word), "repeat", _S('EXTRAS_TEXT', 'remove_the_repeat')))
     return out
 
 
@@ -259,7 +264,7 @@ def fix_all(elements, issues):
 # Reports: dialogue by character, revision report
 # --------------------------------------------------------------------------------------
 
-EXTRA_REPORT_KINDS = [("dialogue", "Dialogue by Character"), ("revisions", "Revision Report")]
+EXTRA_REPORT_KINDS = [("dialogue", _S('EXTRAS_TEXT', 'dialogue_by_character')), ("revisions", _S('EXTRAS_TEXT', 'revision_report'))]
 
 
 def _page_map(elements, meta):
@@ -302,17 +307,16 @@ def dialogue_blocks(elements, meta):
             cur = None
     blocks = []
     if not order:
-        blocks.append(("text", "There are no speaking characters."))
+        blocks.append(("text", _S('EXTRAS_TEXT', 'there_are_no_speaking_characters')))
         return blocks
     total_w = sum(len(" ".join(s[3]).split()) for n in order for s in speeches[n])
-    blocks.append(("text", f"{len(order)} speaking characters, {total_w} words of dialogue. "
-                           "Characters are listed in order of first appearance."))
+    blocks.append(("text", _S('EXTRAS_TEXT', 'v0_speaking_characters_total_w_words_of', v0=len(order), total_w=total_w)))
     for name in order:
         rows = [[s[1] or "-", s[2], " ".join(s[3])] for s in speeches[name] if s[3]]
         words = sum(len(r[2].split()) for r in rows)
         if not rows:
             continue
-        blocks.append(("heading", f"{name}  -  {len(rows)} speeches, {words} words"))
+        blocks.append(("heading", _S('EXTRAS_TEXT', 'name_v1_speeches_words_words', name=name, v1=len(rows), words=words)))
         blocks.append(("table", [("Scene", "r"), ("Page", "r"), ("Dialogue", "l")], rows, None))
     return blocks
 
@@ -343,19 +347,18 @@ def revision_blocks(elements, meta):
                 by_rev[r]["pages"].append(label)
     blocks = []
     if not by_rev:
-        blocks.append(("text", "There are no revisions in this script. Use Production > Revisions > "
-                               "Start / Stop Revisions, then edit; revised text is listed here."))
+        blocks.append(("text", _S('EXTRAS_TEXT', 'there_are_no_revisions_in_this_script')))
         return blocks
     locked = int(meta.get("revision_locked") or 0)
-    blocks.append(("text", f"Revision rounds locked so far: {locked}. Colours run in the standard order."))
+    blocks.append(("text", _S('EXTRAS_TEXT', 'revision_rounds_locked_so_far_locked_colours', locked=locked)))
     rows = [[sc.rev_name(r), str(rec["els"]), str(len(rec["scenes"])), str(len(rec["pages"])),
              ", ".join(rec["pages"])] for r, rec in sorted(by_rev.items())]
     blocks.append(("heading", "Summary"))
     blocks.append(("table", [("Colour", "l"), ("Paragraphs", "r"), ("Scenes", "r"), ("Pages", "r"),
-                             ("Page numbers", "l")], rows, None))
+                             (_S('EXTRAS_TEXT', 'page_numbers'), "l")], rows, None))
     for r, rec in sorted(by_rev.items()):
         blocks.append(("heading", f"{sc.rev_name(r)} revisions"))
-        srows = [[lab or "-", pg, head or "(before the first scene)", str(k)]
+        srows = [[lab or "-", pg, head or _S('EXTRAS_TEXT', 'before_the_first_scene'), str(k)]
                  for (lab, head, pg), k in rec["scenes"].items()]
         blocks.append(("table", [("Scene", "r"), ("Page", "r"), ("Heading", "l"), ("Paragraphs", "r")], srows, None))
     return blocks
@@ -407,7 +410,7 @@ def _w(s):
 
 # style -> (female first names, male first names, surnames)
 _NAMES = collections.OrderedDict([
-    ("English / American", (
+    (_S('EXTRAS_TEXT', 'english_american'), (
         _w("Emma Olivia Charlotte Grace Hannah Megan Rachel Natalie Claire Abigail Lauren Rebecca Sophie Holly Amelia Beth"),
         _w("James Oliver Henry Jack Thomas Daniel Samuel Ryan Nathan Edward Michael George Benjamin Adam Luke Patrick"),
         _w("Smith Taylor Brown Walker Wright Turner Hughes Cooper Bennett Carter Mitchell Reed Hayes Foster Brooks Parker Collins Murray Fletcher Powell"))),
@@ -415,7 +418,7 @@ _NAMES = collections.OrderedDict([
         _w("Aoife Siobhan Niamh Maeve Saoirse Roisin Orla Caoimhe Fiona Eileen Brigid Grainne Deirdre Maureen"),
         _w("Seamus Liam Cian Eoin Declan Padraig Ronan Colm Fergus Donal Cormac Brendan Niall Tadhg"),
         _w("Murphy Kelly Sullivan Walsh Byrne Ryan Doyle Brennan Gallagher Quinn Nolan Fitzgerald Kavanagh Maguire Daly Hogan"))),
-    ("Scottish / Welsh", (
+    (_S('EXTRAS_TEXT', 'scottish_welsh'), (
         _w("Isla Morag Catriona Elspeth Fiona Ailsa Mairi Rhian Cerys Bethan Seren Megan Eira Gwen"),
         _w("Angus Hamish Callum Duncan Fraser Ewan Rory Gareth Rhys Owain Dylan Iain Alasdair Evan"),
         _w("Campbell Stewart MacDonald Murray Ross Fraser Grant Cameron Davies Evans Jones Griffiths Pritchard Llewellyn Morgan Lloyd"))),
@@ -423,7 +426,7 @@ _NAMES = collections.OrderedDict([
         _w("Camille Chlo\u00e9 Elodie Margaux Juliette Amelie In\u00e8s Manon Fran\u00e7oise Colette Sylvie Brigitte Lucie Odile"),
         _w("Antoine Luc Julien Etienne Thierry Hugo Maxime Olivier Mathieu Gilles Remy Henri Baptiste Fabrice"),
         _w("Dubois Lefebvre Moreau Laurent Fontaine Girard Rousseau Mercier Lambert Bonnet Faure Roux Marchand Guerin Vidal Blanc"))),
-    ("German / Austrian", (
+    (_S('EXTRAS_TEXT', 'german_austrian'), (
         _w("Anna Greta Lena Katharina Ingrid Heidi Sabine Jana Marlene Helga Lotte Frieda Petra Nina"),
         _w("Lukas Felix Jonas Matthias Stefan Dieter Klaus Anton Florian Johann Ludwig Konrad Markus Rainer"),
         _w("M\u00fcller Schmidt Schneider Fischer Weber Becker Hoffmann Wagner Koch Richter Klein Wolf Neumann Braun Kr\u00fcger Lange"))),
@@ -431,31 +434,31 @@ _NAMES = collections.OrderedDict([
         _w("Giulia Chiara Francesca Elena Valentina Sofia Alessia Lucia Marta Paola Serena Bianca Gianna Rosa"),
         _w("Marco Luca Matteo Giovanni Paolo Antonio Stefano Enzo Carlo Dario Fabio Lorenzo Salvatore Vincenzo"),
         _w("Rossi Russo Ferrari Esposito Bianchi Romano Colombo Ricci Marino Greco Bruno Gallo Conti De Luca Costa Fontana"))),
-    ("Spanish / Latin American", (
+    (_S('EXTRAS_TEXT', 'spanish_latin_american'), (
         _w("Sof\u00eda Camila Valentina Isabella Mar\u00eda Luc\u00eda Carmen Elena Paula Rosa Daniela Marisol Pilar Ximena"),
         _w("Mateo Santiago Diego Carlos Alejandro Javier Miguel Sebasti\u00e1n Andr\u00e9s Rafael Emilio Joaqu\u00edn Ra\u00fal Hugo"),
         _w("Garc\u00eda Rodr\u00edguez Mart\u00ednez L\u00f3pez Hern\u00e1ndez Gonz\u00e1lez P\u00e9rez Ram\u00edrez Torres Flores Morales Ortega Vargas Castillo Ruiz Navarro Cruz"))),
-    ("Portuguese / Brazilian", (
+    (_S('EXTRAS_TEXT', 'portuguese_brazilian'), (
         _w("Beatriz Larissa Mariana Ana Carolina Fernanda In\u00eas Leticia Teresa Juliana Rita Helena Bianca Luana"),
         _w("Jo\u00e3o Pedro Rafael Gabriel Tiago Bruno Rui Andr\u00e9 Gustavo Lucas Fernando Caio Mateus Henrique"),
         _w("Silva Santos Oliveira Souza Pereira Costa Almeida Ferreira Rodrigues Carvalho Gomes Martins Ribeiro Lopes Barbosa Teixeira"))),
-    ("Russian / Slavic", (
+    (_S('EXTRAS_TEXT', 'russian_slavic'), (
         _w("Natasha Olga Irina Svetlana Katya Tatiana Anya Mila Yelena Zoya Vera Nadia Oksana Dasha"),
         _w("Dmitri Ivan Sergei Alexei Nikolai Viktor Pavel Mikhail Boris Anton Oleg Yuri Andrei Maxim"),
         _w("Ivanov Petrov Smirnov Volkov Kuznetsov Sokolov Popov Lebedev Morozov Novak Kowalski Nowak Horvat Kovac Markovic Orlov"))),
-    ("Scandinavian / Dutch", (
+    (_S('EXTRAS_TEXT', 'scandinavian_dutch'), (
         _w("Ingrid Astrid Freja Sigrid Elin Linnea Maja Saga Annika Karin Femke Sanne Liv Hedda"),
         _w("Lars Erik Nils Magnus Anders Soren Olaf Henrik Jens Bjorn Pieter Joost Sven Gunnar"),
-        _w("Andersson Johansson Hansen Nielsen Larsen Jensen Lindqvist Berg Dahl Holm de Vries Jansen Bakker Visser van Dijk Smit"))),
-    ("Greek / Turkish", (
+        _w(_S('EXTRAS_TEXT', 'andersson_johansson_hansen_nielsen_larsen_jensen')))),
+    (_S('EXTRAS_TEXT', 'greek_turkish'), (
         _w("Eleni Katerina Sophia Dimitra Ioanna Maria Aylin Elif Zeynep Leyla Selin Defne Nilufer Despina"),
         _w("Nikos Giorgos Dimitris Stavros Kostas Yannis Mehmet Emre Mustafa Kemal Burak Cem Theo Alexandros"),
         _w("Papadopoulos Georgiou Nikolaidis Karras Stavros Yilmaz Kaya Demir Celik Sahin Arslan Dogan Aydin Ozturk Vasilakis Pappas"))),
-    ("Arabic / Persian", (
+    (_S('EXTRAS_TEXT', 'arabic_persian'), (
         _w("Layla Amira Fatima Noor Yasmin Salma Samira Hana Zahra Mariam Dalia Rania Shirin Soraya"),
         _w("Omar Karim Tariq Yusuf Samir Khalid Hassan Idris Rashid Nabil Farid Ali Reza Darius"),
         _w("Haddad Nasser Khoury Mansour Farouk Aziz Rahman Saleh Bakr Karimi Rahimi Hosseini Tehrani Jaber Amin Sayegh"))),
-    ("Indian / Pakistani", (
+    (_S('EXTRAS_TEXT', 'indian_pakistani'), (
         _w("Priya Anjali Meera Kavya Sunita Neha Divya Pooja Aisha Sana Ritu Lakshmi Asha Farah"),
         _w("Arjun Rohan Vikram Rahul Amit Sanjay Aman Ravi Imran Bilal Kabir Nikhil Dev Faisal"),
         _w("Sharma Patel Singh Kumar Gupta Mehta Iyer Reddy Nair Khan Malik Chaudhry Joshi Banerjee Rao Desai"))),
@@ -463,15 +466,15 @@ _NAMES = collections.OrderedDict([
         _w("Mei Lin Xiu Ying Hua Jing Li Yan Fang Qing Lan Shu Wen Hui Zhen"),
         _w("Wei Jun Ming Hao Chen Bo Tao Jian Lei Feng Kai Yong Hui Peng Long"),
         _w("Wang Li Zhang Liu Chen Yang Huang Zhao Wu Zhou Xu Sun Ma Zhu Hu Guo"))),
-    ("Japanese / Korean", (
+    (_S('EXTRAS_TEXT', 'japanese_korean'), (
         _w("Yuki Sakura Hana Akiko Mika Haruka Emi Naomi Min-jung Ji-woo Soo-jin Eun-ji Hye-jin Mi-young"),
         _w("Hiroshi Kenji Takeshi Daisuke Ryo Satoshi Haruto Jun Min-jun Ji-hoon Sung-min Hyun-woo Dong-hyun Tae-yang"),
         _w("Tanaka Sato Suzuki Takahashi Watanabe Yamamoto Nakamura Kobayashi Kim Lee Park Choi Jung Kang Cho Yoon"))),
-    ("West African", (
+    (_S('EXTRAS_TEXT', 'west_african'), (
         _w("Amara Adaeze Ngozi Folake Zainab Abena Ama Efua Chidi Nneka Titi Yetunde Kemi Funmi"),
         _w("Chinedu Emeka Kwame Kofi Tunde Segun Ade Obinna Ibrahim Yaw Kwabena Femi Babatunde Ikenna"),
         _w("Okafor Adeyemi Mensah Owusu Bello Okoye Balogh Nwosu Adebayo Boateng Osei Danjuma Eze Okonkwo Appiah Asante"))),
-    ("Neutral / Modern", (
+    (_S('EXTRAS_TEXT', 'neutral_modern'), (
         _w("Riley Quinn Avery Rowan Sage Emerson Harper Skyler Jordan Kai Alex Morgan Charlie Jamie"),
         _w("Riley Quinn Avery Rowan Sage Emerson Harper Skyler Jordan Kai Alex Morgan Charlie Jamie"),
         _w("Rivers Stone Hart Lane Marsh Vale Finch Wells Blake Frost Hale Cross Ellis Shaw Rowe West"))),
@@ -524,14 +527,14 @@ def _chars(*points):
 SYMBOL_GROUPS = collections.OrderedDict([
     ("Punctuation", _chars(0x2014, 0x2013, 0x2026, 0x2018, 0x2019, 0x201C, 0x201D, 0xAB, 0xBB, 0xBF, 0xA1,
                            0xA7, 0xB6, 0x2020, 0x2021, 0x2022, 0xB7)),
-    ("Marks and units", _chars(0xA9, 0xAE, 0x2122, 0xB0, 0xB1, 0xD7, 0xF7, 0xB5, 0xB2, 0xB3, 0xBD, 0xBC, 0xBE,
+    (_S('EXTRAS_TEXT', 'marks_and_units'), _chars(0xA9, 0xAE, 0x2122, 0xB0, 0xB1, 0xD7, 0xF7, 0xB5, 0xB2, 0xB3, 0xBD, 0xBC, 0xBE,
                                0x2116, 0x2264, 0x2265, 0x2260)),
     ("Currency", _chars(0x24, 0xA2, 0xA3, 0xA5, 0x20AC, 0x20A3, 0x20B9, 0x20BD)),
     ("Arrows", _chars(0x2190, 0x2191, 0x2192, 0x2193, 0x21D2, 0x2194)),
-    ("Accented capitals", _chars(0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB,
+    (_S('EXTRAS_TEXT', 'accented_capitals'), _chars(0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB,
                                  0xCC, 0xCD, 0xCE, 0xCF, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD8, 0x152,
                                  0xD9, 0xDA, 0xDB, 0xDC, 0xDD, 0x178, 0xDF)),
-    ("Accented lower case", _chars(0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB,
+    (_S('EXTRAS_TEXT', 'accented_lower_case'), _chars(0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB,
                                    0xEC, 0xED, 0xEE, 0xEF, 0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF8, 0x153,
                                    0xF9, 0xFA, 0xFB, 0xFC, 0xFD, 0xFF)),
 ])
@@ -676,7 +679,7 @@ def board(meta):
     return b
 
 
-def new_beat(b, x, y, text="New beat", color=""):
+def new_beat(b, x, y, text=_S('EXTRAS_TEXT', 'new_beat'), color=""):
     import uuid
     beat = {"id": uuid.uuid4().hex[:8], "x": int(x), "y": int(y), "text": text, "color": color}
     b["beats"].append(beat)

@@ -76,7 +76,7 @@ except Exception:
     _pyttsx3 = None
 
 APP_NAME = "Kinowright"
-APP_VERSION = "2.0 (29.11.2026)"
+APP_VERSION = "2.2.5 (Build 6.12.2026)"
 NATIVE_EXT = ".kwx"
 NATIVE_EXTS = (".kwx")
 TB_ICON = 16
@@ -98,10 +98,10 @@ NAV_W = 290
 PP_CLIP_FMT = wx.DataFormat("KinowrightScriptElements")
 
 VIEW_MODES = (
-    ("normal", "&Normal", "Normal view: continuous text without headers, footers or page gaps"),
-    ("page", "&Page View", "Page view: one page at a time, each sheet on its own"),
-    ("continuous", "&Continuous", "Continuous view: pages joined end to end"),
-    ("side", "&Side by Side", "Side by side: two pages next to each other"),
+    ("normal", S('UI_TEXT', 'normal_2'), S('UI_TEXT', 'normal_view_continuous_text_without_headers_foot')),
+    ("page", S('UI_TEXT', 'page_view'), S('UI_TEXT', 'page_view_one_page_at_a_time')),
+    ("continuous", S('UI_TEXT', 'continuous_2'), S('UI_TEXT', 'continuous_view_pages_joined_end_to_end')),
+    ("side", S('UI_TEXT', 'side_by_side_2'), S('UI_TEXT', 'side_by_side_two_pages_next_to')),
 )
 VIEW_MODE_KEYS = tuple(m[0] for m in VIEW_MODES)
 DEFAULT_VIEW_MODE = "page"
@@ -250,14 +250,14 @@ class SpellChecker:
         self.h, self.error = None, ""
         self.cache.clear()
         if _SpyllsDictionary is None:
-            self.error = "spylls is not installed.  Install it with:  pip install spylls"
+            self.error = S('UI_TEXT', 'spylls_is_not_installed_install_it_with')
             return False
         pair = self.dicts.get(key)
         if key == SPELL_BUILTIN:
             try:
                 self.h = _SpyllsDictionary.from_files("en_US")
             except Exception as ex:
-                self.h, self.error = None, "Could not load the built-in dictionary: %s" % ex
+                self.h, self.error = None, S('UI_TEXT', 'could_not_load_the_built_in_dictionary') % ex
                 return False
             return self._finish_load(key)
         picked = None
@@ -267,12 +267,12 @@ class SpellChecker:
             key = os.path.basename(key)[:-4]
             self.dicts[key] = pair
         if pair is None or not os.path.exists(pair[1]):
-            self.error = "No Hunspell dictionary (.dic + .aff) was found."
+            self.error = S('UI_TEXT', 'no_hunspell_dictionary_dic_aff_was_found')
             return False
         try:
             self.h = _SpyllsDictionary.from_files(pair[0][:-4])
         except Exception as ex:
-            self.h, self.error = None, "Could not load the dictionary: %s" % ex
+            self.h, self.error = None, S('UI_TEXT', 'could_not_load_the_dictionary_s') % ex
             return False
         ok = self._finish_load(key)
         if ok and picked:
@@ -505,8 +505,7 @@ class TableReader:
         except Exception as ex:
             err = str(ex)
             if err in ("no speech engine", "fallback"):
-                err = ("No speech engine was found.  Install one with:  pip install pyttsx3\n"
-                       "(on Linux also install espeak-ng).")
+                err = (S('UI_TEXT', 'no_speech_engine_was_found_install_one'))
         self.running = False
         wx.CallAfter(self.frame.table_read_finished, err)
 
@@ -1308,20 +1307,20 @@ class ThemedMenuBar(wx.Panel):
 
 
 STATUS_ITEMS = {
-    "element":   ("Element type (Action, Dialogue ...)", 200, True),
-    "scene":     ("Scene number (3 / 41)", 100, False),
-    "page":      ("Page number (4 / 112)", 110, True),
-    "position":  ("Paragraph and column", 150, False),
-    "selection": ("Selection size", 130, False),
-    "words":     ("Word count", 100, True),
-    "chars":     ("Character count", 120, False),
-    "runtime":   ("Estimated running time", 130, False),
-    "zoom":      ("Zoom level", 90, False),
-    "save":      ("Saved / Modified", 85, False),
-    "format":    ("Script type", 150, False),
-    "revision":  ("Revision mode", 130, False),
-    "clock":     ("Clock", 70, False),
-    "autosave":  ("Autosave countdown", 130, False),
+    "element":   (S('UI_TEXT', 'element_type_action_dialogue'), 200, True),
+    "scene":     (S('UI_TEXT', 'scene_number_3_41'), 100, False),
+    "page":      (S('UI_TEXT', 'page_number_4_112'), 110, True),
+    "position":  (S('UI_TEXT', 'paragraph_and_column'), 150, False),
+    "selection": (S('UI_TEXT', 'selection_size'), 130, False),
+    "words":     (S('UI_TEXT', 'word_count'), 100, True),
+    "chars":     (S('UI_TEXT', 'character_count'), 120, False),
+    "runtime":   (S('UI_TEXT', 'estimated_running_time'), 130, False),
+    "zoom":      (S('UI_TEXT', 'zoom_level'), 90, False),
+    "save":      (S('UI_TEXT', 'saved_modified'), 85, False),
+    "format":    (S('UI_TEXT', 'script_type'), 150, False),
+    "revision":  (S('UI_TEXT', 'revision_mode_2'), 130, False),
+    "clock":     (S('UI_TEXT', 'clock'), 70, False),
+    "autosave":  (S('UI_TEXT', 'autosave_countdown'), 130, False),
 }
 STATUS_ORDER = list(STATUS_ITEMS)
 STATUS_DEFAULT = [k for k in STATUS_ORDER if STATUS_ITEMS[k][2]]
@@ -1492,11 +1491,11 @@ class StatusLayoutDialog(wx.Dialog):
         s2 = wx.BoxSizer(wx.VERTICAL)
         s2.Add(wx.StaticText(p2, label=S('DIALOG_LABELS', 'parts_of_the_window_to_show')), 0, wx.ALL, 8)
         self.cb = {}
-        for key, label, val in (("toolbar", "&Toolbar", f.show_toolbar),
-                                ("tabbar", "Document t&abs", f.show_tabbar),
-                                ("statusbar", "&Status bar", f.show_statusbar),
-                                ("nav", "Scene &navigator", f.splitter.IsSplit()),
-                                ("ruler", "&Ruler", f.ruler_on)):
+        for key, label, val in (("toolbar", S('UI_TEXT', 'toolbar'), f.show_toolbar),
+                                ("tabbar", S('UI_TEXT', 'document_tabs'), f.show_tabbar),
+                                ("statusbar", S('UI_TEXT', 'status_bar'), f.show_statusbar),
+                                ("nav", S('UI_TEXT', 'scene_navigator_3'), f.splitter.IsSplit()),
+                                ("ruler", S('UI_TEXT', 'ruler_2'), f.ruler_on)):
             c = wx.CheckBox(p2, label=label)
             c.SetValue(bool(val))
             self.cb[key] = c
@@ -1559,11 +1558,11 @@ class StatusLayoutDialog(wx.Dialog):
         }
 
 
-COLOR_CHOICES = [("Black", "#000000"), ("Red", "#C00000"), ("Orange", "#E36C09"),
-                 ("Green", "#00802B"), ("Blue", "#0000FF"), ("Purple", "#7030A0"),
-                 ("Gray", "#7F7F7F"), ("White", "#FFFFFF")]
-HILITE_CHOICES = [("Yellow", "#FFFF00"), ("Bright Green", "#00FF00"), ("Cyan", "#00FFFF"),
-                  ("Pink", "#FF66CC"), ("Orange", "#FFC000"), ("Light Gray", "#D9D9D9")]
+COLOR_CHOICES = [(S('UI_TEXT', 'black'), "#000000"), (S('UI_TEXT', 'red'), "#C00000"), (S('UI_TEXT', 'orange'), "#E36C09"),
+                 (S('UI_TEXT', 'green'), "#00802B"), (S('UI_TEXT', 'blue'), "#0000FF"), (S('UI_TEXT', 'purple'), "#7030A0"),
+                 (S('UI_TEXT', 'gray'), "#7F7F7F"), (S('UI_TEXT', 'white'), "#FFFFFF")]
+HILITE_CHOICES = [(S('UI_TEXT', 'yellow'), "#FFFF00"), (S('UI_TEXT', 'bright_green'), "#00FF00"), (S('UI_TEXT', 'cyan'), "#00FFFF"),
+                  (S('UI_TEXT', 'pink'), "#FF66CC"), (S('UI_TEXT', 'orange'), "#FFC000"), (S('UI_TEXT', 'light_gray'), "#D9D9D9")]
 
 
 def colour_hex(c):
@@ -1813,7 +1812,7 @@ def _stat_percent(value, total):
 
 
 def _stat_runtime(pages):
-    return "~%d min" % pages if pages < 60 else "~%dh %02dm" % (pages // 60, pages % 60)
+    return S('UI_TEXT', 'd_min') % pages if pages < 60 else "~%dh %02dm" % (pages // 60, pages % 60)
 
 
 class _StatPanel(wx.Panel):
@@ -2230,9 +2229,9 @@ class StatsDialog(wx.Dialog):
 
 class TitlePageDialog(wx.Dialog):
     FIELDS = [("title", "Title", False),
-              ("written_by", "Credit line", False), ("author", "Author(s)", True),
-              ("based_on", "Based on / Source", False), ("contact", "Contact", True),
-              ("draft_date", "Draft date", False), ("copyright", "Copyright", False)]
+              ("written_by", S('UI_TEXT', 'credit_line'), False), ("author", "Author(s)", True),
+              ("based_on", S('UI_TEXT', 'based_on_source'), False), ("contact", "Contact", True),
+              ("draft_date", S('UI_TEXT', 'draft_date'), False), ("copyright", "Copyright", False)]
 
     def __init__(self, parent, meta):
         super().__init__(parent, title=S('DIALOG_TITLES', 'title_page'), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
@@ -2258,7 +2257,7 @@ class TitlePageDialog(wx.Dialog):
 
 class PdfPropertiesDialog(TitlePageDialog):
     FIELDS = [("pdf_title", "Title", False), ("pdf_author", "Author", False),
-              ("pdf_subject", "Subject", False), ("pdf_keywords", "Keywords", True)]
+              ("pdf_subject", S('UI_TEXT', 'subject'), False), ("pdf_keywords", S('UI_TEXT', 'keywords'), True)]
 
     def __init__(self, parent, meta):
         super().__init__(parent, meta)
@@ -2281,7 +2280,7 @@ _IMG_BMP_CACHE = {}
 def load_image_record(path):
     img = wx.Image(path)
     if not img.IsOk():
-        raise ValueError("That file could not be read as a picture.")
+        raise ValueError(S('UI_TEXT', 'that_file_could_not_be_read_as'))
     if img.HasMask() and not img.HasAlpha():
         img.InitAlpha()
     w, h = img.GetSize()
@@ -2326,7 +2325,7 @@ class TitleSetupDialog(wx.Dialog):
         self.style_rb.SetSelection(1 if sc.title_style(meta) == "series" else 0)
 
         self.font_family = meta.get("title_font_family")
-        fb = wx.StaticBoxSizer(wx.HORIZONTAL, self, "Title page font")
+        fb = wx.StaticBoxSizer(wx.HORIZONTAL, self, S('UI_TEXT', 'title_page_font'))
         self.font_lbl = wx.StaticText(fb.GetStaticBox(), label="")
         font_btn = wx.Button(fb.GetStaticBox(), label=S('DIALOG_LABELS', 'choose_font'))
         fb.Add(self.font_lbl, 1, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 6)
@@ -2334,14 +2333,14 @@ class TitleSetupDialog(wx.Dialog):
         self.show_font()
         font_btn.Bind(wx.EVT_BUTTON, self.on_font)
 
-        se = wx.StaticBoxSizer(wx.VERTICAL, self, "Season / episode line (TV series)")
+        se = wx.StaticBoxSizer(wx.VERTICAL, self, S('UI_TEXT', 'season_episode_line_tv_series'))
         row = wx.BoxSizer(wx.HORIZONTAL)
         self.season = wx.SpinCtrl(self, min=0, max=99, initial=1, size=(64, -1))
         self.episode = wx.SpinCtrl(self, min=0, max=999, initial=1, size=(72, -1))
         self.fmt_ch = wx.Choice(self, choices=[sc.season_episode_text(i, 1, 3) for i in range(len(sc.SEASON_EPISODE_FORMATS))])
         self.fmt_ch.SetSelection(0)
         fill = wx.Button(self, label=S('DIALOG_LABELS', 'fill_in_the_line'))
-        for lbl, ctl in (("Season", self.season), ("Episode", self.episode), ("as", self.fmt_ch)):
+        for lbl, ctl in ((S('UI_TEXT', 'season'), self.season), (S('UI_TEXT', 'episode'), self.episode), ("as", self.fmt_ch)):
             row.Add(wx.StaticText(se.GetStaticBox(), label=lbl), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
             row.Add(ctl, 0, wx.RIGHT, 10)
         row.Add(fill, 0)
@@ -2351,10 +2350,10 @@ class TitleSetupDialog(wx.Dialog):
         se.Add(row, 0, wx.ALL, 6)
         se.Add(self.line, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
 
-        pic = wx.StaticBoxSizer(wx.VERTICAL, self, "Title page pictures")
+        pic = wx.StaticBoxSizer(wx.VERTICAL, self, S('UI_TEXT', 'title_page_pictures'))
         pb = pic.GetStaticBox()
         self.lst = wx.ListCtrl(pb, style=wx.LC_REPORT | wx.LC_SINGLE_SEL, size=(460, 120))
-        for i, (t, w) in enumerate((("Position", 190), ("Picture", 190), ("Width", 70))):
+        for i, (t, w) in enumerate(((S('UI_TEXT', 'position'), 190), (S('UI_TEXT', 'picture'), 190), (S('UI_TEXT', 'width'), 70))):
             self.lst.InsertColumn(i, t, width=w)
         add_row = wx.BoxSizer(wx.HORIZONTAL)
         self.slot_ch = wx.Choice(pb, choices=[lbl for _k, lbl in sc.TITLE_IMAGE_SLOTS])
@@ -2388,14 +2387,14 @@ class TitleSetupDialog(wx.Dialog):
 
     def show_font(self):
         f = self.font_family
-        self.font_lbl.SetLabel(S('DIALOG_LABELS', 'same_as_the_script') if f is None else f or "Courier (default)")
+        self.font_lbl.SetLabel(S('DIALOG_LABELS', 'same_as_the_script') if f is None else f or S('UI_TEXT', 'courier_default'))
         self.Layout()
 
     def on_font(self, evt):
         if not sc.HAVE_FONTTOOLS:
             wx.MessageBox(S('DIALOG_MESSAGES', 'choosing_other_fonts_needs_the_fonttools'), APP_NAME, wx.ICON_INFORMATION)
             return
-        with FontDialog(self.parent_frame, self.font_family, "Title Page Font", "Same as the script") as dlg:
+        with FontDialog(self.parent_frame, self.font_family, S('UI_TEXT', 'title_page_font_2'), S('UI_TEXT', 'same_as_the_script')) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             fam = dlg.value()
@@ -2491,7 +2490,7 @@ def exact_bold_italic_face():
         nm = f["name"]
         for nid in (16, 17, 21, 22, 25):
             nm.removeNames(nameID=nid)
-        for nid, text in ((1, fam), (2, "Regular"), (3, fam + "-Regular"), (4, fam), (6, fam + "-Regular")):
+        for nid, text in ((1, fam), (2, S('UI_TEXT', 'regular')), (3, fam + "-Regular"), (4, fam), (6, fam + "-Regular")):
             nm.setName(text, nid, 3, 1, 0x409)
             nm.setName(text, nid, 1, 0, 0)
         if "OS/2" in f:
@@ -2564,9 +2563,9 @@ def script_font_spec(frame, family=None):
 
 
 DEFAULT_FONT_LABEL = "Courier Kinowright (default)"
-FONT_SAMPLE = [(15, "INT. LIGHTHOUSE - NIGHT", ""), (15, "The lamp sweeps across the black water.", ""),
+FONT_SAMPLE = [(15, S('UI_TEXT', 'int_lighthouse_night'), ""), (15, S('UI_TEXT', 'the_lamp_sweeps_across_the_black_water'), ""),
                (37, "MARA", ""), (31, "(quietly)", ""),
-               (25, "Sphinx of black quartz,", ""), (25, "judge my vow.  Bold  Italic", "bi"),
+               (25, S('UI_TEXT', 'sphinx_of_black_quartz'), ""), (25, S('UI_TEXT', 'judge_my_vow_bold_italic'), "bi"),
                (15, "0123456789  ,.;:!?\"'()-", "")]
 
 
@@ -2606,7 +2605,7 @@ class FontPreview(wx.Panel):
                 dc.SetFont(fonts[""])
                 dc.DrawText(head, int(x), y)
                 x += dc.GetTextExtent(head + "  ")[0]
-                for word, k in (("Bold", "b"), ("Italic", "i")):
+                for word, k in ((S('UI_TEXT', 'bold_2'), "b"), (S('UI_TEXT', 'italic_2'), "i")):
                     dc.SetFont(make_wx_font(face, pt * 0.9, k == "b", k == "i"))
                     dc.DrawText(word, int(x), y)
                     x += dc.GetTextExtent(word + "  ")[0]
@@ -2617,7 +2616,7 @@ class FontPreview(wx.Panel):
 
 class FontDialog(wx.Dialog):
 
-    def __init__(self, parent, current, title="Script Font", same_label=None):
+    def __init__(self, parent, current, title=S('UI_TEXT', 'script_font'), same_label=None):
         super().__init__(parent, title=title, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.frame = parent
         self.same_label = same_label
@@ -2629,7 +2628,7 @@ class FontDialog(wx.Dialog):
 
         self.search = wx.SearchCtrl(self, size=(300, -1))
         self.search.ShowCancelButton(True)
-        self.search.SetDescriptiveText("Search fonts")
+        self.search.SetDescriptiveText(S('UI_TEXT', 'search_fonts'))
         self.mono = wx.CheckBox(self, label=S('DIALOG_LABELS', 'monospaced_fonts_only_recommended'))
         self.mono.SetValue(bool(cur_mono))
         self.lb = wx.ListBox(self, size=(300, 230), style=wx.LB_SINGLE)
@@ -2694,21 +2693,20 @@ class FontDialog(wx.Dialog):
         ok, msg = True, ""
         fam = self.shown[i] if 0 <= i < len(self.shown) else None
         if fam is None:
-            ok, msg = False, "Pick a font from the list."
+            ok, msg = False, S('UI_TEXT', 'pick_a_font_from_the_list')
             self.preview.set_family("")
         elif fam == FONT_SAME:
             self.preview.set_family((self.frame.meta.get("font_family") or "").strip())
-            msg = "Uses the same font as the script, whatever you choose in Format > Script Font."
+            msg = S('UI_TEXT', 'uses_the_same_font_as_the_script')
         else:
             self.preview.set_family(fam)
             if fam:
                 ok, msg = sc.font_status(fam)
                 fit = sc.font_fit(fam) if ok else None
                 if ok and fit and not fit["mono"]:
-                    msg = ("Proportional font: text still wraps on the usual 10-characters-per-inch grid, so "
-                           "lines can look narrower or wider than usual and centred / right-aligned text is approximate.")
+                    msg = (S('UI_TEXT', 'proportional_font_text_still_wraps_on_the'))
             else:
-                msg = "The default screenplay font (Courier Kinowright, 12 pt, 10 characters per inch)."
+                msg = S('UI_TEXT', 'the_default_screenplay_font_courier_kinowright_1')
         self.note.SetLabel(msg)
         self.note.Wrap(430)
         self.Layout()
@@ -2728,7 +2726,7 @@ class PageSetupDialog(wx.Dialog):
         super().__init__(parent, title=S('DIALOG_TITLES', 'page_setup'), style=wx.DEFAULT_DIALOG_STYLE)
         self.names = list(sc.PAGE_SIZE_ORDER) + [sc.CUSTOM_PAGE]
         labels = ["%s  (%.2f x %.2f in)" % (n, sc.PAGE_SIZES[n][0] / 72, sc.PAGE_SIZES[n][1] / 72)
-                  for n in sc.PAGE_SIZE_ORDER] + ["Custom size..."]
+                  for n in sc.PAGE_SIZE_ORDER] + [S('UI_TEXT', 'custom_size')]
         cur = meta.get("page_size") or sc.DEFAULT_PAGE
         self.size_ch = wx.Choice(self, choices=labels)
         self.size_ch.SetSelection(self.names.index(cur) if cur in self.names else 0)
@@ -2832,12 +2830,12 @@ class SuggestListsDialog(wx.Dialog):
 
 class MoreContdDialog(wx.Dialog):
 
-    DIALOGUE = (("more_on", "Print (MORE) at the bottom of the page when a speech goes on", True),
-                ("contd_page_on", "Repeat the name with (CONT'D) at the top of the next page", True),
-                ("contd_auto", "Add (CONT'D) automatically when a character speaks again after action", False))
-    SCENES = (("scene_more_on", "Print (CONTINUED) at the bottom of the page when a scene goes on", False),
-              ("scene_contd_on", "Print CONTINUED: at the top of the page where a scene goes on", False))
-    NUM_STYLES = ("In the margins, like the scene heading's number", "In the text: CONTINUED (#):")
+    DIALOGUE = (("more_on", S('UI_TEXT', 'print_more_at_the_bottom_of_the'), True),
+                ("contd_page_on", S('UI_TEXT', 'repeat_the_name_with_cont_d_at'), True),
+                ("contd_auto", S('UI_TEXT', 'add_cont_d_automatically_when_a_character'), False))
+    SCENES = (("scene_more_on", S('UI_TEXT', 'print_continued_at_the_bottom_of_the'), False),
+              ("scene_contd_on", S('UI_TEXT', 'print_continued_at_the_top_of_the'), False))
+    NUM_STYLES = (S('UI_TEXT', 'in_the_margins_like_the_scene_heading'), S('UI_TEXT', 'in_the_text_continued'))
 
     def __init__(self, parent, meta):
         super().__init__(parent, title=S('DIALOG_TITLES', 'more_cont_d'), style=wx.DEFAULT_DIALOG_STYLE)
@@ -2865,16 +2863,16 @@ class MoreContdDialog(wx.Dialog):
         s = wx.BoxSizer(wx.VERTICAL)
         box = wx.StaticBoxSizer(wx.VERTICAL, self, "Dialogue")
         check(box, *self.DIALOGUE[0][:2])
-        text_row(box, "more_text", "(MORE) text:")
+        text_row(box, "more_text", S('UI_TEXT', 'more_text'))
         check(box, *self.DIALOGUE[1][:2])
         check(box, *self.DIALOGUE[2][:2])
-        text_row(box, "contd_text", "(CONT'D) text:")
+        text_row(box, "contd_text", S('UI_TEXT', 'cont_d_text'))
         s.Add(box, 0, wx.EXPAND | wx.ALL, 10)
         box = wx.StaticBoxSizer(wx.VERTICAL, self, "Scenes")
         check(box, *self.SCENES[0][:2])
-        text_row(box, "scene_more_text", "Bottom of page text:")
+        text_row(box, "scene_more_text", S('UI_TEXT', 'bottom_of_page_text'))
         check(box, *self.SCENES[1][:2])
-        text_row(box, "scene_contd_text", "Top of page text:")
+        text_row(box, "scene_contd_text", S('UI_TEXT', 'top_of_page_text'))
         row = wx.BoxSizer(wx.HORIZONTAL)
         sb = box.GetStaticBox()
         row.Add(wx.StaticText(sb, label=S('DIALOG_LABELS', 'scene_number')), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
@@ -2914,7 +2912,7 @@ class WatermarkDialog(wx.Dialog):
         super().__init__(parent, title=S('DIALOG_TITLES', 'watermark'), style=wx.DEFAULT_DIALOG_STYLE)
         w = sc.watermark_settings(wm) or sc.watermark_settings({"text": "DRAFT"})
         self.text = wx.TextCtrl(self, value=(wm or {}).get("text", "") if wm else "", size=(260, -1))
-        self.text.SetHint("e.g. DRAFT, CONFIDENTIAL, a name")
+        self.text.SetHint(S('UI_TEXT', 'e_g_draft_confidential_a_name'))
         self.parent_frame = parent
         self.font = w["font"]
         self.font_btn = wx.Button(self, label=self._font_label())
@@ -2931,9 +2929,9 @@ class WatermarkDialog(wx.Dialog):
         self.layer = wx.Choice(self, choices=[lab for _k, lab in sc.WM_LAYERS])
         self.layer.SetSelection([k for k, _l in sc.WM_LAYERS].index(w["layer"]))
         grid = wx.FlexGridSizer(0, 2, 8, 10)
-        for label, ctrl in (("Text:", self.text), ("Font:", self.font_btn), ("Colour:", self.colour), ("Opacity (%):", self.opacity),
-                            ("Angle (degrees):", self.angle), ("Size (points, 0 = automatic):", self.size),
-                            ("", self.bold), ("Print on:", self.pages), ("Layer:", self.layer)):
+        for label, ctrl in ((S('UI_TEXT', 'text'), self.text), (S('UI_TEXT', 'font'), self.font_btn), (S('UI_TEXT', 'colour'), self.colour), (S('UI_TEXT', 'opacity'), self.opacity),
+                            (S('UI_TEXT', 'angle_degrees'), self.angle), (S('UI_TEXT', 'size_points_0_automatic'), self.size),
+                            ("", self.bold), (S('UI_TEXT', 'print_on'), self.pages), (S('UI_TEXT', 'layer'), self.layer)):
             grid.Add(wx.StaticText(self, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(ctrl, 1, wx.EXPAND)
         note = wx.StaticText(self, label=S('DIALOG_LABELS', 'the_watermark_appears_in_the_editor_in_pdfs'))
@@ -2947,10 +2945,10 @@ class WatermarkDialog(wx.Dialog):
         self.CenterOnParent()
 
     def _font_label(self):
-        return "Same as the script" if self.font is None else (self.font or DEFAULT_FONT_LABEL)
+        return S('UI_TEXT', 'same_as_the_script') if self.font is None else (self.font or DEFAULT_FONT_LABEL)
 
     def on_pick_font(self, evt=None):
-        with FontDialog(self.parent_frame, self.font, "Watermark Font", "Same as the script") as dlg:
+        with FontDialog(self.parent_frame, self.font, S('UI_TEXT', 'watermark_font'), S('UI_TEXT', 'same_as_the_script')) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             fam = dlg.value()
@@ -2980,8 +2978,8 @@ class FilePasswordDialog(wx.Dialog):
         grid.Add(self.pw, 1, wx.EXPAND)
         grid.Add(wx.StaticText(self, label=S('DIALOG_LABELS', 'type_it_again')), 0, wx.ALIGN_CENTER_VERTICAL)
         grid.Add(self.pw2, 1, wx.EXPAND)
-        text = ("This script is password protected. Leave both fields empty to remove the password."
-                if protected else "Leave both fields empty for no password.")
+        text = (S('UI_TEXT', 'this_script_is_password_protected_leave_both')
+                if protected else S('UI_TEXT', 'leave_both_fields_empty_for_no_password'))
         note = wx.StaticText(self, label=S('DIALOG_LABELS', 'the_file_is_encrypted_aes_256_when_you_save', text=text))
         note.Wrap(400)
         s = wx.BoxSizer(wx.VERTICAL)
@@ -3053,12 +3051,12 @@ class PdfExportDialog(wx.Dialog):
         wm = sc.watermark_settings(meta.get("watermark"))
         s = wx.BoxSizer(wx.VERTICAL)
 
-        box = wx.StaticBoxSizer(wx.VERTICAL, self, "Pages")
+        box = wx.StaticBoxSizer(wx.VERTICAL, self, S('UI_TEXT', 'pages'))
         box_p = box.GetStaticBox()
         row = wx.BoxSizer(wx.HORIZONTAL)
         row.Add(wx.StaticText(box_p, label=S('DIALOG_LABELS', 'page_range')), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
         self.range = wx.TextCtrl(box_p, size=(180, -1))
-        self.range.SetHint("all   (e.g. 1-5, 8, 12-)")
+        self.range.SetHint(S('UI_TEXT', 'all_e_g_1_5_8_12'))
         row.Add(self.range, 0)
         box.Add(row, 0, wx.ALL, 6)
         self.duplex = wx.CheckBox(box_p, label=S('DIALOG_LABELS', 'set_up_for_double_sided_printing_mirrored'))
@@ -3078,7 +3076,7 @@ class PdfExportDialog(wx.Dialog):
             box.Add(r2, 0, wx.EXPAND | wx.ALL, 6)
         s.Add(box, 0, wx.EXPAND | wx.ALL, 10)
 
-        rbox = wx.StaticBoxSizer(wx.VERTICAL, self, "Add reports to the front of the script (after the title page)")
+        rbox = wx.StaticBoxSizer(wx.VERTICAL, self, S('UI_TEXT', 'add_reports_to_the_front_of_the'))
         rbox_p = rbox.GetStaticBox()
         self.reports = wx.CheckListBox(rbox_p, choices=[lab for _k, lab in sc.REPORT_KINDS], size=(-1, 110))
         for i, (k, _l) in enumerate(sc.REPORT_KINDS):
@@ -3091,7 +3089,7 @@ class PdfExportDialog(wx.Dialog):
         self.wm_cb.Enable(bool(wm))
         s.Add(self.wm_cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
 
-        sec = wx.StaticBoxSizer(wx.VERTICAL, self, "Password protection (leave empty for none)")
+        sec = wx.StaticBoxSizer(wx.VERTICAL, self, S('UI_TEXT', 'password_protection_leave_empty_for_none'))
         sec_p = sec.GetStaticBox()
         grid = wx.FlexGridSizer(0, 2, 6, 10)
         grid.AddGrowableCol(1, 1)
@@ -3101,8 +3099,8 @@ class PdfExportDialog(wx.Dialog):
         self.method = wx.Choice(sec_p, choices=[lab for _k, lab in sc.PDF_ENCRYPTION])
         mk = [k for k, _l in sc.PDF_ENCRYPTION]
         self.method.SetSelection(mk.index(prefs.get("method")) if prefs.get("method") in mk else 0)
-        for label, ctrl in (("Password to open:", self.open_pw), ("Type it again:", self.open_pw2),
-                            ("Owner password (to lift restrictions):", self.owner_pw), ("Encryption:", self.method)):
+        for label, ctrl in ((S('UI_TEXT', 'password_to_open'), self.open_pw), (S('UI_TEXT', 'type_it_again'), self.open_pw2),
+                            (S('UI_TEXT', 'owner_password_to_lift_restrictions'), self.owner_pw), (S('UI_TEXT', 'encryption'), self.method)):
             grid.Add(wx.StaticText(sec_p, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(ctrl, 1, wx.EXPAND)
         sec.Add(grid, 0, wx.EXPAND | wx.ALL, 6)
@@ -3161,7 +3159,7 @@ class ReportsExportDialog(wx.Dialog):
         grid = wx.FlexGridSizer(0, 2, 6, 10)
         self.pw = wx.TextCtrl(self, style=wx.TE_PASSWORD, size=(200, -1))
         self.pw2 = wx.TextCtrl(self, style=wx.TE_PASSWORD, size=(200, -1))
-        for label, ctrl in (("Password to open (optional):", self.pw), ("Type it again:", self.pw2)):
+        for label, ctrl in ((S('UI_TEXT', 'password_to_open_optional'), self.pw), (S('UI_TEXT', 'type_it_again'), self.pw2)):
             grid.Add(wx.StaticText(self, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(ctrl, 1, wx.EXPAND)
         s.Add(grid, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
@@ -3467,7 +3465,7 @@ class MarginEditor:
             new = parts[:]
             if any(c for c in parts[1:]) or target:
                 st = self._starts(parts)
-                self._edit("\t".join(parts), st[target] + len(parts[target]), "Align")
+                self._edit("\t".join(parts), st[target] + len(parts[target]), S('UI_TEXT', 'align'))
                 self.caret = self.anchor = st[target] + len(parts[target])
                 self.view._reset_blink()
                 self.view.Refresh(False)
@@ -3482,7 +3480,7 @@ class MarginEditor:
         ns = self._starts(new)
         s0 = ns[target] + (0 if (before or not old_t) else len(old_t) + 1)
         was_sel = self.has_selection()
-        self._edit("\t".join(new), s0 + len(moved), "Align")
+        self._edit("\t".join(new), s0 + len(moved), S('UI_TEXT', 'align'))
         if was_sel:
             self.anchor = s0
         self.view._reset_blink()
@@ -3530,7 +3528,7 @@ class MarginEditor:
         self._last_tag = ""
         now = (self.frame.meta.get("header") or "", self.frame.meta.get("footer") or "")
         if start is not None and start != now:
-            self.view.push_override({"header": start[0], "footer": start[1]}, "Page header / footer", clean)
+            self.view.push_override({"header": start[0], "footer": start[1]}, S('UI_TEXT', 'page_header_footer'), clean)
 
     def finish(self):
         self.end()
@@ -3667,7 +3665,7 @@ class MarginEditor:
                 return False
         return self._edit(v[:a] + s + v[b:], a + len(s), tag, coalesce and a == b)
 
-    def delete_selection(self, tag="Delete"):
+    def delete_selection(self, tag=S('UI_TEXT', 'delete')):
         v = self.val()
         a, b = self.sel_range()
         return self._edit(v[:a] + v[b:], a, tag)
@@ -3680,7 +3678,7 @@ class MarginEditor:
             return
         v = self.val()
         i = self._word_left(v, self.caret) if word else self.caret - 1
-        self._edit(v[:i] + v[self.caret:], i, "Backspace", not word)
+        self._edit(v[:i] + v[self.caret:], i, S('UI_TEXT', 'backspace'), not word)
 
     def delete(self, word=False):
         if self.has_selection():
@@ -3690,7 +3688,7 @@ class MarginEditor:
         if self.caret >= len(v):
             return
         j = self._word_right(v, self.caret) if word else self.caret + 1
-        self._edit(v[:self.caret] + v[j:], self.caret, "Delete", not word)
+        self._edit(v[:self.caret] + v[j:], self.caret, S('UI_TEXT', 'delete'), not word)
 
     def copy(self):
         if not self.has_selection():
@@ -3708,7 +3706,7 @@ class MarginEditor:
         if self.has_selection():
             self.frame.guard_edit()
             self.copy()
-            self.delete_selection("Cut")
+            self.delete_selection(S('UI_TEXT', 'cut'))
 
     def can_paste(self):
         if not wx.TheClipboard.Open():
@@ -4026,7 +4024,7 @@ class ScriptView(wx.ScrolledWindow):
             return False
         entry = self._undo.pop()
         self._redo.append(self._capture(entry[5]))
-        self._restore_entry(entry, "Undo")
+        self._restore_entry(entry, S('UI_TEXT', 'undo'))
         return True
 
     def redo(self):
@@ -4035,7 +4033,7 @@ class ScriptView(wx.ScrolledWindow):
             return False
         entry = self._redo.pop()
         self._undo.append(self._capture(entry[5]))
-        self._restore_entry(entry, "Redo")
+        self._restore_entry(entry, S('UI_TEXT', 'redo'))
         return True
 
     def _scale(self):
@@ -4635,7 +4633,7 @@ class ScriptView(wx.ScrolledWindow):
                     dc.DrawText(zt.strip(), int(round(zx)), y)
         elif hovered:
             dc.SetTextForeground(faint)
-            dc.DrawText("Click to add a page " + field, x, y)
+            dc.DrawText(S('UI_TEXT', 'click_to_add_a_page') + field, x, y)
         dc.SetTextForeground(faint)
 
     def on_leave(self, evt):
@@ -4942,7 +4940,7 @@ class ScriptView(wx.ScrolledWindow):
             dc.SetBrush(wx.TRANSPARENT_BRUSH)
             dc.DrawRectangle(x, ly_i, w, h)
             dc.SetTextForeground(wx.Colour(150, 150, 150))
-            dc.DrawText("Picture missing", x + 4, ly_i + 4)
+            dc.DrawText(S('UI_TEXT', 'picture_missing'), x + 4, ly_i + 4)
         if chosen:
             dc.SetPen(wx.Pen(wx.Colour(0, 120, 215), 2))
             dc.SetBrush(wx.TRANSPARENT_BRUSH)
@@ -5267,7 +5265,7 @@ class ScriptView(wx.ScrolledWindow):
                     new_drop = (s_el, s_off + (d_off - e_off))
             else:
                 new_drop = drop
-            self._push_undo("Move text")
+            self._push_undo(S('UI_TEXT', 'move_text'))
             self._delete_selection_internal()
             self.caret = new_drop
             self.anchor = new_drop
@@ -5485,7 +5483,7 @@ class ScriptView(wx.ScrolledWindow):
         self.goal_x = None
         self._after_edit()
 
-    def replace_range(self, ei, start, end, new_text, tag="Replace"):
+    def replace_range(self, ei, start, end, new_text, tag=S('UI_TEXT', 'replace')):
         self._push_undo(tag)
         el = self.elements[ei]
         if tag == "Spelling":
@@ -5526,7 +5524,7 @@ class ScriptView(wx.ScrolledWindow):
         targets = self._tag_targets()
         if not targets:
             return 0
-        self._push_undo("Tag", coalesce=False)
+        self._push_undo(S('UI_TEXT', 'tag'), coalesce=False)
         tid = resolve()
         n = 0
         for ei, a, z in targets:
@@ -5555,7 +5553,7 @@ class ScriptView(wx.ScrolledWindow):
         spans = self.tag_spans_at_caret()
         if not spans:
             return 0
-        self._push_undo("Remove tag", coalesce=False)
+        self._push_undo(S('UI_TEXT', 'remove_tag'), coalesce=False)
         for ei, sp in spans:
             sc.tag_remove(self.elements[ei], sp[0], sp[1], sp[2])
         self._after_edit()
@@ -5613,7 +5611,7 @@ class ScriptView(wx.ScrolledWindow):
         self.anchor = self.caret
 
     def _delete_image(self, ei, caret=None):
-        self._push_undo("Delete image", coalesce=False)
+        self._push_undo(S('UI_TEXT', 'delete_image'), coalesce=False)
         del self.elements[ei]
         if not self.elements:
             self.elements.append(sc.Element(sc.ACTION, ""))
@@ -5637,7 +5635,7 @@ class ScriptView(wx.ScrolledWindow):
         ar = int(rec["h"]) / float(int(rec["w"]) or 1)
         if w_in is None:
             w_in = max(0.5, min(3.0, 3.5 / ar))
-        with self.undoable("Insert image") as undo:
+        with self.undoable(S('UI_TEXT', 'insert_image_3')) as undo:
             key = sc.add_image(self.frame.meta, rec)
             ei, _off = self.caret
             cur = self.elements[ei]
@@ -5663,7 +5661,7 @@ class ScriptView(wx.ScrolledWindow):
         return True
 
     def set_image_width(self, ei, w_in):
-        with self.undoable("Image size") as undo:
+        with self.undoable(S('UI_TEXT', 'image_size_2')) as undo:
             self.elements[ei].img["w_in"] = round(float(w_in), 2)
             undo.elements = True
         self._after_edit()
@@ -5889,7 +5887,7 @@ class ScriptView(wx.ScrolledWindow):
 
     def _backspace(self, word=False):
         if self.has_selection():
-            self._push_undo("Delete")
+            self._push_undo(S('UI_TEXT', 'delete'))
             self._delete_selection_internal()
             self._after_edit()
             return
@@ -5914,7 +5912,7 @@ class ScriptView(wx.ScrolledWindow):
             if self.omitted[ei - 1]:
                 self.frame.SetStatusText(S('STATUS_TEXT', 'omitted_scene_above_press_ctrl_shift_o_on_it'), 0)
                 return
-            self._push_undo("Merge", coalesce=False)
+            self._push_undo(S('UI_TEXT', 'merge'), coalesce=False)
             prev = self.elements[ei - 1]
             cur = self.elements[ei]
             join_off = len(prev.text)
@@ -5935,7 +5933,7 @@ class ScriptView(wx.ScrolledWindow):
             self._after_edit()
             return
 
-        self._push_undo("Backspace", coalesce=not word)
+        self._push_undo(S('UI_TEXT', 'backspace'), coalesce=not word)
         el = self.elements[ei]
         start = off - 1
         if word:
@@ -5954,7 +5952,7 @@ class ScriptView(wx.ScrolledWindow):
 
     def _delete(self, word=False):
         if self.has_selection():
-            self._push_undo("Delete")
+            self._push_undo(S('UI_TEXT', 'delete'))
             self._delete_selection_internal()
             self._after_edit()
             return
@@ -5976,7 +5974,7 @@ class ScriptView(wx.ScrolledWindow):
             if self.omitted[ei + 1]:
                 self.frame.SetStatusText(S('STATUS_TEXT', 'omitted_scene_below_press_ctrl_shift_o_on_it'), 0)
                 return
-            self._push_undo("Merge", coalesce=False)
+            self._push_undo(S('UI_TEXT', 'merge'), coalesce=False)
             nxt = self.elements[ei + 1]
             if el.fmt or nxt.fmt:
                 el.fmt = (list(el.fmt) if el.fmt else [sc.PLAIN] * len(el.text)) + \
@@ -5993,7 +5991,7 @@ class ScriptView(wx.ScrolledWindow):
             self._after_edit()
             return
 
-        self._push_undo("Delete", coalesce=not word)
+        self._push_undo(S('UI_TEXT', 'delete'), coalesce=not word)
         end = off + 1
         if word:
             while end < len(el.text) and not el.text[end].isspace():
@@ -6021,11 +6019,11 @@ class ScriptView(wx.ScrolledWindow):
                 and not self.is_omitted_pos()):
             dlg = wx.MessageDialog(self.frame, S('DIALOG_MESSAGES', 'add_fade_in_to_the_top_of_your_script'), APP_NAME,
                                    wx.YES_NO | wx.YES_DEFAULT | wx.ICON_QUESTION)
-            dlg.SetYesNoLabels("&Add FADE IN:", "&No, thanks")
+            dlg.SetYesNoLabels(S('UI_TEXT', 'add_fade_in'), S('UI_TEXT', 'no_thanks'))
             ans = dlg.ShowModal()
             dlg.Destroy()
             if ans == wx.ID_YES:
-                el.kind, el.text, el.fmt, el.align = sc.TRANSITION, "FADE IN:", [], "left"
+                el.kind, el.text, el.fmt, el.align = sc.TRANSITION, S('UI_TEXT', 'fade_in'), [], "left"
                 if rev:
                     el.rev = rev
                 self.elements.insert(1, sc.Element(sc.NEXT_ELEMENT.get(sc.TRANSITION, sc.SCENE), "", rev))
@@ -6113,7 +6111,7 @@ class ScriptView(wx.ScrolledWindow):
             if el.kind == sc.SCENE:
                 up = el.text.strip().upper().rstrip(".")
                 if up in ("I", "INT", "E", "EXT"):
-                    self.replace_range(ei, 0, len(el.text), "INT. " if up[0] == "I" else "EXT. ", "Scene prefix")
+                    self.replace_range(ei, 0, len(el.text), "INT. " if up[0] == "I" else "EXT. ", S('UI_TEXT', 'scene_prefix'))
                     return
                 if " - " in el.text:
                     pre, _, _tail = el.text.rpartition(" - ")
@@ -6142,7 +6140,7 @@ class ScriptView(wx.ScrolledWindow):
             st = self._ac = {"cands": cands, "idx": 0, "last": ""}
         choice = st["cands"][st["idx"]]
         st["last"] = choice
-        self.replace_range(ei, 0, len(text), choice, "Autocomplete")
+        self.replace_range(ei, 0, len(text), choice, S('UI_TEXT', 'autocomplete'))
         return True
 
     def on_key_down(self, evt):
@@ -6365,7 +6363,7 @@ class ScriptView(wx.ScrolledWindow):
             return
         self.frame.guard_edit()
         self.copy()
-        self._push_undo("Cut")
+        self._push_undo(S('UI_TEXT', 'cut'))
         self._delete_selection_internal()
         self._after_edit()
         self.frame.sync_ui()
@@ -6499,7 +6497,7 @@ class ScriptView(wx.ScrolledWindow):
         touched = [ei for ei in range(s_el, e_el + 1) if not self.omitted[ei] and self.elements[ei].kind != sc.IMAGE]
         if not touched:
             return
-        self._push_undo("Element type")
+        self._push_undo(S('UI_TEXT', 'element_type'))
         rev = self.frame.current_rev()
         for ei in touched:
             el = self.elements[ei]
@@ -6585,7 +6583,7 @@ class ScriptView(wx.ScrolledWindow):
             safe_focus(self)
             self.frame.sync_ui()
             return
-        self._push_undo("Formatting")
+        self._push_undo(S('UI_TEXT', 'formatting'))
         (s_el, s_off), (e_el, e_off) = self.sel_bounds()
         rev = self.frame.current_rev()
         for ei in range(s_el, e_el + 1):
@@ -6617,7 +6615,7 @@ class ScriptView(wx.ScrolledWindow):
             self.typing_style = tuple(st)
             safe_focus(self)
             return
-        self._push_undo("Color")
+        self._push_undo(S('UI_TEXT', 'color'))
         (s_el, s_off), (e_el, e_off) = self.sel_bounds()
         rev = self.frame.current_rev()
         for ei in range(s_el, e_el + 1):
@@ -6666,7 +6664,7 @@ class ScriptView(wx.ScrolledWindow):
             w = u + delta
             if not 0 <= w < len(units):
                 return False
-        self._push_undo("Move scene")
+        self._push_undo(S('UI_TEXT', 'move_scene'))
         bounds = starts + [len(self.elements)]
         blocks = [self.elements[bounds[i]:bounds[i + 1]] for i in range(len(starts))]
         units[u], units[w] = units[w], units[u]
@@ -6694,7 +6692,7 @@ class ScriptView(wx.ScrolledWindow):
         if not heads:
             self.frame.SetStatusText(S('STATUS_TEXT', 'put_the_caret_inside_a_scene_first'), 0)
             return
-        self._push_undo("Omit / restore scene")
+        self._push_undo(S('UI_TEXT', 'omit_restore_scene'))
         omit = not all(self.elements[h].omit for h in heads)
         target = self.frame.current_rev()
         for h in heads:
@@ -6705,7 +6703,7 @@ class ScriptView(wx.ScrolledWindow):
         self.anchor = self.caret
         self._after_edit()
         self.frame.SetStatusText(
-            ("Omitted %d scene(s)" if omit else "Restored %d scene(s)") % len(heads), 0
+            (S('UI_TEXT', 'omitted_d_scene_s') if omit else S('UI_TEXT', 'restored_d_scene_s')) % len(heads), 0
         )
 
     def _scene_block(self, head):
@@ -6891,7 +6889,7 @@ class ScriptView(wx.ScrolledWindow):
                 return re.sub(r"[A-Za-z][A-Za-z']*", lambda m: m.group(0)[0].upper() + m.group(0)[1:].lower(), s)
             return s.lower() if s == s.upper() else s.upper()
 
-        self._push_undo("Change case")
+        self._push_undo(S('UI_TEXT', 'change_case'))
         changed = False
         for ei in range(s_el, e_el + 1):
             el = self.elements[ei]
@@ -6914,7 +6912,7 @@ class ScriptView(wx.ScrolledWindow):
         if not (0 <= head < len(self.elements)) or self.elements[head].kind != sc.SCENE:
             return False
         a, b = self._scene_block(head)
-        self._push_undo("Duplicate scene")
+        self._push_undo(S('UI_TEXT', 'duplicate_scene'))
         copy = [e.clone() for e in self.elements[a:b]]
         self.elements[b:b] = copy
         self.caret = (b, 0)
@@ -6926,7 +6924,7 @@ class ScriptView(wx.ScrolledWindow):
         if not (0 <= head < len(self.elements)) or self.elements[head].kind != sc.SCENE:
             return False
         a, b = self._scene_block(head)
-        self._push_undo("Delete scene")
+        self._push_undo(S('UI_TEXT', 'delete_scene_2'))
         del self.elements[a:b]
         if not self.elements:
             self.elements = [sc.Element(sc.SCENE, "")]
@@ -6939,7 +6937,7 @@ class ScriptView(wx.ScrolledWindow):
         heads = [i for i, e in enumerate(self.elements) if e.kind == sc.SCENE and e.omit]
         if not heads:
             return 0
-        self._push_undo("Restore all omitted scenes")
+        self._push_undo(S('UI_TEXT', 'restore_all_omitted_scenes'))
         target = self.frame.current_rev()
         for h in heads:
             self.elements[h].omit = False
@@ -6954,7 +6952,7 @@ class ScriptView(wx.ScrolledWindow):
         text = sc.clean_note(text)
         if text == self.elements[ei].note:
             return False
-        self._push_undo("Script note")
+        self._push_undo(S('UI_TEXT', 'script_note'))
         self.elements[ei].note = text
         self._note_hover = None
         self.UnsetToolTip()
@@ -6967,7 +6965,7 @@ class ScriptView(wx.ScrolledWindow):
         text = sc.clean_note(text)
         if text == self.elements[head].synopsis:
             return False
-        self._push_undo("Scene synopsis")
+        self._push_undo(S('UI_TEXT', 'scene_synopsis'))
         self.elements[head].synopsis = text
         self._after_edit()
         return True
@@ -6977,7 +6975,7 @@ class ScriptView(wx.ScrolledWindow):
             return False
         if color == self.elements[head].card:
             return False
-        self._push_undo("Scene colour")
+        self._push_undo(S('UI_TEXT', 'scene_colour'))
         self.elements[head].card = color
         self._after_edit()
         return True
@@ -6989,7 +6987,7 @@ class ScriptView(wx.ScrolledWindow):
             return False
         edited = [bool(c.get("head") is not None and c["head"] < len(self.elements)
                        and c.get("heading", "") != self.elements[c["head"]].text) for c in cards]
-        self._push_undo("Index cards")
+        self._push_undo(S('UI_TEXT', 'index_cards_2'))
         self.elements = new
         sc.settle_revisions(self.elements)
         heads = [i for i, e in enumerate(self.elements) if e.kind == sc.SCENE]
@@ -7056,7 +7054,7 @@ class ScriptView(wx.ScrolledWindow):
         if cur is None or other is None:
             self.frame.SetStatusText(S('STATUS_TEXT', 'reply_needs_two_different_speakers_earlier'), 0)
             return
-        self._push_undo("Reply")
+        self._push_undo(S('UI_TEXT', 'reply'))
         rev = self.frame.current_rev()
         el = els[ei]
         if el.kind != sc.IMAGE and not el.text.strip():
@@ -7094,7 +7092,7 @@ class ScriptView(wx.ScrolledWindow):
         rights = sc.dual_right_map(self.elements)
         if ci in rights or ci in rights.values():
             ri = ci if ci in rights else next(r for r, l in rights.items() if l == ci)
-            self._push_undo("Dual dialogue")
+            self._push_undo(S('UI_TEXT', 'dual_dialogue_3'))
             self.elements[ri].dual = False
             self._mark_revised(ri)
         else:
@@ -7107,7 +7105,7 @@ class ScriptView(wx.ScrolledWindow):
                     S('STATUS_TEXT', 'dual_dialogue_needs_a_character_name_and_a'), 0)
                 self.frame.sync_ui()
                 return
-            self._push_undo("Dual dialogue")
+            self._push_undo(S('UI_TEXT', 'dual_dialogue_3'))
             el.dual = True
             self._mark_revised(ci)
         self._after_edit()
@@ -7120,7 +7118,7 @@ class ScriptView(wx.ScrolledWindow):
         if not touched:
             return
         on = not all(self.elements[ei].pbreak for ei in touched)
-        self._push_undo("Page break")
+        self._push_undo(S('UI_TEXT', 'page_break'))
         for ei in touched:
             self.elements[ei].pbreak = on
         self._after_edit()
@@ -7143,7 +7141,7 @@ class ScriptView(wx.ScrolledWindow):
             a = s_off if ei == s_el else 0
             z = e_off if ei == e_el else len(el.text)
             spans.append((el, a, z))
-        self._push_undo("Mark revision" if mark else "Unmark revision")
+        self._push_undo(S('UI_TEXT', 'mark_revision') if mark else S('UI_TEXT', 'unmark_revision'))
         for el, a, z in spans:
             if el.text:
                 sc.mark_chars(el, a, z, rev)
@@ -7157,7 +7155,7 @@ class ScriptView(wx.ScrolledWindow):
     def clear_revisions(self):
         if not any(e.rev for e in self.elements):
             return
-        self._push_undo("Clear revisions")
+        self._push_undo(S('UI_TEXT', 'clear_revisions'))
         sc.clear_revision_marks(self.elements)
         self._after_edit()
 
@@ -7325,7 +7323,7 @@ class TitlePageView(wx.ScrolledWindow):
         self._last_tag = ""
         self._base, self._base_clean = now, False
         if now != base:
-            self.frame.view.push_override(base, "Title page", clean)
+            self.frame.view.push_override(base, S('UI_TEXT', 'title_page_3'), clean)
 
     def end_session(self):
         self.commit_session()
@@ -7582,7 +7580,7 @@ class TitlePageView(wx.ScrolledWindow):
         a, b = self.sel_range()
         return self._edit(v[:a] + s + v[b:], a + len(s), tag, coalesce and a == b)
 
-    def _delete_selection(self, tag="Delete"):
+    def _delete_selection(self, tag=S('UI_TEXT', 'delete')):
         v = self._val()
         a, b = self.sel_range()
         return self._edit(v[:a] + v[b:], a, tag)
@@ -7595,7 +7593,7 @@ class TitlePageView(wx.ScrolledWindow):
         if self.caret == 0:
             return
         i = self._word_left(v, self.caret) if word else self.caret - 1
-        self._edit(v[:i] + v[self.caret:], i, "Backspace", not word)
+        self._edit(v[:i] + v[self.caret:], i, S('UI_TEXT', 'backspace'), not word)
 
     def _delete(self, word=False):
         if self.has_selection():
@@ -7605,7 +7603,7 @@ class TitlePageView(wx.ScrolledWindow):
         if self.caret >= len(v):
             return
         j = self._word_right(v, self.caret) if word else self.caret + 1
-        self._edit(v[:self.caret] + v[j:], self.caret, "Delete", not word)
+        self._edit(v[:self.caret] + v[j:], self.caret, S('UI_TEXT', 'delete'), not word)
 
     def _set_caret(self, off, shift):
         self.caret = max(0, min(off, len(self._val())))
@@ -7739,7 +7737,7 @@ class TitlePageView(wx.ScrolledWindow):
         if self.has_selection():
             self.frame.guard_edit()
             self.copy()
-            self._delete_selection("Cut")
+            self._delete_selection(S('UI_TEXT', 'cut'))
 
     def can_paste(self):
         if not wx.TheClipboard.Open():
@@ -8043,11 +8041,11 @@ class EmptyElementDialog(wx.Dialog):
         self.where = wx.StaticText(self, label="")
         btns = wx.BoxSizer(wx.VERTICAL)
         self.buttons = {}
-        for key, label, fn in (("prev", "Find &Previous", lambda e: self.step(False)),
-                               ("next", "Find &Next", lambda e: self.step(True)),
-                               ("del", "&Delete This", self.on_delete),
-                               ("all", "Delete &All Empty", self.on_delete_all),
-                               ("close", "Close", lambda e: self.Close())):
+        for key, label, fn in (("prev", S('UI_TEXT', 'find_previous_2'), lambda e: self.step(False)),
+                               ("next", S('UI_TEXT', 'find_next'), lambda e: self.step(True)),
+                               ("del", S('UI_TEXT', 'delete_this'), self.on_delete),
+                               ("all", S('UI_TEXT', 'delete_all_empty'), self.on_delete_all),
+                               ("close", S('UI_TEXT', 'close'), lambda e: self.Close())):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             btns.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
@@ -8131,7 +8129,7 @@ class EmptyElementDialog(wx.Dialog):
         cur = self.view.caret[0]
         if cur not in self.empties():
             return
-        self._remove([cur], "Delete empty element")
+        self._remove([cur], S('UI_TEXT', 'delete_empty_element'))
         self.frame.SetStatusText(S('STATUS_TEXT', 'empty_element_deleted'), 0)
         if not self.step(True, include_current=True):
             self.update_state()
@@ -8144,7 +8142,7 @@ class EmptyElementDialog(wx.Dialog):
         if wx.MessageBox(S('DIALOG_MESSAGES', 'delete_all_empty_element_you_can_undo_this', n=n, v1=None),
                          S('DIALOG_TITLES', 'empty_element_finder'), wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
             return
-        done = self._remove(found, "Delete empty elements")
+        done = self._remove(found, S('UI_TEXT', 'delete_empty_elements'))
         self.frame.SetStatusText(S('STATUS_TEXT', 'deleted_empty_element', done=done, v1=None), 0)
         self.update_state()
 
@@ -8153,7 +8151,7 @@ class FormatAssistantDialog(wx.Dialog):
     """Final Draft style Format Assistant: finds formatting slips and fixes them one by one or all at once."""
 
     def __init__(self, frame):
-        super().__init__(frame, title="Format Assistant",
+        super().__init__(frame, title=S('UI_TEXT', 'format_assistant'),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.STAY_ON_TOP)
         self.frame = frame
         self.issues = []
@@ -8166,16 +8164,16 @@ class FormatAssistantDialog(wx.Dialog):
         f.SetWeight(wx.FONTWEIGHT_BOLD)
         self.info.SetFont(f)
         self.list = _ReportList(self)
-        for j, (name, w) in enumerate((("Scene", 60), ("Element", 110), ("Problem", 330), ("Text", 240))):
+        for j, (name, w) in enumerate((("Scene", 60), (S('UI_TEXT', 'element'), 110), (S('UI_TEXT', 'problem'), 330), ("Text", 240))):
             self.list.InsertColumn(j, name, wx.LIST_FORMAT_RIGHT if j == 0 else wx.LIST_FORMAT_LEFT, d(w))
         self.list.SetMinSize(wx.Size(d(780), d(300)))
         self.list.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_select)
         self.list.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self.on_goto(e, True))
         btns = wx.BoxSizer(wx.VERTICAL)
         self.buttons = {}
-        for key, label, fn in (("goto", "&Go To", lambda e: self.on_goto(e, True)), ("fix", "&Fix This", self.on_fix),
-                               ("all", "Fix &All", self.on_fix_all), ("recheck", "&Re-check", lambda e: self.refresh()),
-                               ("checks", "&Checks...", self.on_checks), ("close", "Close", lambda e: self.Close())):
+        for key, label, fn in (("goto", "&Go To", lambda e: self.on_goto(e, True)), ("fix", S('UI_TEXT', 'fix_this'), self.on_fix),
+                               ("all", S('UI_TEXT', 'fix_all'), self.on_fix_all), ("recheck", "&Re-check", lambda e: self.refresh()),
+                               ("checks", S('UI_TEXT', 'checks'), self.on_checks), ("close", S('UI_TEXT', 'close'), lambda e: self.Close())):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             btns.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
@@ -8220,7 +8218,7 @@ class FormatAssistantDialog(wx.Dialog):
                 e = els[iss.i]
                 self.list.InsertItem(r, scene_of[iss.i] or "-")
                 self.list.SetItem(r, 1, sc.label(e.kind))
-                self.list.SetItem(r, 2, iss.msg + ("   (can be fixed)" if iss.fix else ""))
+                self.list.SetItem(r, 2, iss.msg + (S('UI_TEXT', 'can_be_fixed') if iss.fix else ""))
                 self.list.SetItem(r, 3, " ".join(e.text.split())[:80])
                 if keep == (iss.i, iss.code):
                     pick = r
@@ -8232,9 +8230,9 @@ class FormatAssistantDialog(wx.Dialog):
             self._quiet = False
         fixable = sum(1 for x in self.issues if x.fix)
         if not self.issues:
-            self.info.SetLabel("No formatting problems found.")
+            self.info.SetLabel(S('UI_TEXT', 'no_formatting_problems_found'))
         else:
-            self.info.SetLabel(f"{len(self.issues)} possible problems found; {fixable} can be fixed automatically.")
+            self.info.SetLabel(S('UI_TEXT', 'v0_possible_problems_found_fixable_can_be', v0=len(self.issues), fixable=fixable))
         self._buttons()
         self.Layout()
 
@@ -8269,22 +8267,22 @@ class FormatAssistantDialog(wx.Dialog):
         cur = self._selected()
         if cur is None or not cur.fix:
             return
-        self._after("Format Assistant", lambda els: xtra.apply_fix(els, cur))
-        self.frame.SetStatusText("Fixed: " + cur.msg, 0)
+        self._after(S('UI_TEXT', 'format_assistant'), lambda els: xtra.apply_fix(els, cur))
+        self.frame.SetStatusText(S('UI_TEXT', 'fixed') + cur.msg, 0)
 
     def on_fix_all(self, evt):
         fixable = [x for x in self.issues if x.fix]
         if not fixable:
             return
         if wx.MessageBox(f"Fix {len(fixable)} problems automatically? You can undo this with Edit > Undo.",
-                         "Format Assistant", wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+                         S('UI_TEXT', 'format_assistant'), wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
             return
         box = {}
-        self._after("Format Assistant", lambda els: box.setdefault("n", xtra.fix_all(els, fixable)))
-        self.frame.SetStatusText(f"Format Assistant fixed {box.get('n', 0)} problems", 0)
+        self._after(S('UI_TEXT', 'format_assistant'), lambda els: box.setdefault("n", xtra.fix_all(els, fixable)))
+        self.frame.SetStatusText(S('UI_TEXT', 'format_assistant_fixed_v0_problems', v0=box.get('n', 0)), 0)
 
     def on_checks(self, evt):
-        with wx.MultiChoiceDialog(self, "Look for:", "Format Assistant checks", [lab for _c, lab in xtra.CHECKS]) as dlg:
+        with wx.MultiChoiceDialog(self, S('UI_TEXT', 'look_for'), S('UI_TEXT', 'format_assistant_checks'), [lab for _c, lab in xtra.CHECKS]) as dlg:
             dlg.SetSelections([k for k, (c, _l) in enumerate(xtra.CHECKS) if c in self.codes])
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -8298,28 +8296,28 @@ class NameGeneratorDialog(wx.Dialog):
     """Final Draft style name database: made-up character names that can be put straight into the script."""
 
     def __init__(self, frame):
-        super().__init__(frame, title="Character Name Generator", style=wx.DEFAULT_DIALOG_STYLE | wx.STAY_ON_TOP)
+        super().__init__(frame, title=S('UI_TEXT', 'character_name_generator_2'), style=wx.DEFAULT_DIALOG_STYLE | wx.STAY_ON_TOP)
         self.frame = frame
         d = self.FromDIP
         grid = wx.FlexGridSizer(0, 2, 6, 8)
         grid.AddGrowableCol(1, 1)
         self.style_ch = wx.Choice(self, choices=xtra.NAME_STYLES)
         self.gender_ch = wx.Choice(self, choices=xtra.NAME_GENDERS)
-        self.part_ch = wx.Choice(self, choices=["First and last name", "First name only", "Surname only"])
+        self.part_ch = wx.Choice(self, choices=[S('UI_TEXT', 'first_and_last_name'), S('UI_TEXT', 'first_name_only'), S('UI_TEXT', 'surname_only')])
         self.count = wx.SpinCtrl(self, min=1, max=60, initial=12)
         for ch in (self.style_ch, self.gender_ch, self.part_ch):
             ch.SetSelection(0)
-        for label, ctrl in (("Origin:", self.style_ch), ("Gender:", self.gender_ch), ("Names:", self.part_ch),
-                            ("How many:", self.count)):
+        for label, ctrl in ((S('UI_TEXT', 'origin'), self.style_ch), (S('UI_TEXT', 'gender'), self.gender_ch), (S('UI_TEXT', 'names_2'), self.part_ch),
+                            (S('UI_TEXT', 'how_many'), self.count)):
             grid.Add(wx.StaticText(self, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(ctrl, 1, wx.EXPAND)
-        self.upper = wx.CheckBox(self, label="CAPITALS (as in a character cue)")
+        self.upper = wx.CheckBox(self, label=S('UI_TEXT', 'capitals_as_in_a_character_cue'))
         self.names = wx.ListBox(self, style=wx.LB_SINGLE, size=wx.Size(d(280), d(220)))
         self.names.Bind(wx.EVT_LISTBOX_DCLICK, self.on_insert)
         btns = wx.BoxSizer(wx.VERTICAL)
         self.buttons = {}
-        for key, label, fn in (("gen", "&Generate", self.on_generate), ("ins", "&Insert at Cursor", self.on_insert),
-                               ("copy", "&Copy", self.on_copy), ("close", "Close", lambda e: self.Close())):
+        for key, label, fn in (("gen", S('UI_TEXT', 'generate'), self.on_generate), ("ins", S('UI_TEXT', 'insert_at_cursor'), self.on_insert),
+                               ("copy", S('UI_TEXT', 'copy'), self.on_copy), ("close", S('UI_TEXT', 'close'), lambda e: self.Close())):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             btns.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
@@ -8368,7 +8366,7 @@ class SymbolDialog(wx.Dialog):
     """Special characters (accents, dashes, quotes, currency ...) that go into the script at the cursor."""
 
     def __init__(self, frame):
-        super().__init__(frame, title="Special Characters", style=wx.DEFAULT_DIALOG_STYLE | wx.STAY_ON_TOP)
+        super().__init__(frame, title=S('UI_TEXT', 'special_characters_2'), style=wx.DEFAULT_DIALOG_STYLE | wx.STAY_ON_TOP)
         self.frame = frame
         self.group = wx.Choice(self, choices=list(xtra.SYMBOL_GROUPS))
         self.group.SetSelection(0)
@@ -8376,7 +8374,7 @@ class SymbolDialog(wx.Dialog):
         self.panel = wx.Panel(self)
         self.grid = wx.GridSizer(0, 9, 3, 3)
         self.panel.SetSizer(self.grid)
-        hint = wx.StaticText(self, label="Click a character to put it in the script at the cursor.")
+        hint = wx.StaticText(self, label=S('UI_TEXT', 'click_a_character_to_put_it_in'))
         s = wx.BoxSizer(wx.VERTICAL)
         s.Add(self.group, 0, wx.EXPAND | wx.ALL, 10)
         s.Add(self.panel, 0, wx.LEFT | wx.RIGHT, 10)
@@ -8408,10 +8406,10 @@ class BeatBoardDialog(wx.Dialog):
     """Story Wall (free-form cards you can drag about: the script's scenes plus your own beats) and
     Act Map (every scene as a block as wide as it is long, grouped into three acts)."""
 
-    MODES = ("Story Wall", "Act Map")
+    MODES = (S('UI_TEXT', 'story_wall'), S('UI_TEXT', 'act_map'))
 
     def __init__(self, frame, mode=0):
-        super().__init__(frame, title="Story Wall", size=wx.Size(frame.FromDIP(1000), frame.FromDIP(680)),
+        super().__init__(frame, title=S('UI_TEXT', 'story_wall'), size=wx.Size(frame.FromDIP(1000), frame.FromDIP(680)),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.MAXIMIZE_BOX)
         self.frame = frame
         d = self.FromDIP
@@ -8424,14 +8422,14 @@ class BeatBoardDialog(wx.Dialog):
         top = wx.WrapSizer(wx.HORIZONTAL)
         top.Add(self.mode_ch, 0, wx.RIGHT | wx.BOTTOM, 10)
         self.buttons = {}
-        for key, label, fn in (("add", "&Add Beat", self.on_add), ("edit", "&Edit...", self.on_edit),
-                               ("color", "&Colour", self.on_color), ("del", "&Delete Beat", self.on_delete),
-                               ("send", "&Send Beat to Script", self.on_send),
-                               ("arrange", "A&rrange Scenes", self.on_arrange),
-                               ("act2", "Act &II Starts Here", lambda e: self._set_act(2)),
-                               ("act3", "Act I&II Starts Here", lambda e: self._set_act(3)),
-                               ("actreset", "Reset Ac&ts", self.on_act_reset),
-                               ("close", "Close", lambda e: self.Close())):
+        for key, label, fn in (("add", S('UI_TEXT', 'add_beat'), self.on_add), ("edit", S('UI_TEXT', 'edit'), self.on_edit),
+                               ("color", S('UI_TEXT', 'colour_2'), self.on_color), ("del", S('UI_TEXT', 'delete_beat'), self.on_delete),
+                               ("send", S('UI_TEXT', 'send_beat_to_script'), self.on_send),
+                               ("arrange", S('UI_TEXT', 'arrange_scenes'), self.on_arrange),
+                               ("act2", S('UI_TEXT', 'act_ii_starts_here'), lambda e: self._set_act(2)),
+                               ("act3", S('UI_TEXT', 'act_iii_starts_here'), lambda e: self._set_act(3)),
+                               ("actreset", S('UI_TEXT', 'reset_acts'), self.on_act_reset),
+                               ("close", S('UI_TEXT', 'close'), lambda e: self.Close())):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             top.Add(b, 0, wx.RIGHT | wx.BOTTOM, 4)
@@ -8492,7 +8490,7 @@ class BeatBoardDialog(wx.Dialog):
                                    "color": be["color"], "beat": be})
             w = max([it["x"] + it["w"] for it in self.items] + [0]) + self.gap
             h = max([it["y"] + it["h"] for it in self.items] + [0]) + self.gap
-            self.hint.SetLabel("Drag cards to arrange them. Double-click a scene card to go to that scene, a beat to edit it.")
+            self.hint.SetLabel(S('UI_TEXT', 'drag_cards_to_arrange_them_double_click'))
         else:
             sm_ = xtra.story_map(els, meta)
             total = float(sum(m["weight"] for m in sm_)) or 1.0
@@ -8506,8 +8504,7 @@ class BeatBoardDialog(wx.Dialog):
                                    "head": m["head"], "omit": m["omit"], "act": m["act"], "tip": m["synopsis"]})
                 x += w
             w, h = x + self.gap, y + h + self.FromDIP(40)
-            self.hint.SetLabel("Each block is a scene, as wide as it is long. Click one for its synopsis, double-click to go to it. "
-                               "Acts are worked out automatically; select a scene and use Act II / III Starts Here to move them.")
+            self.hint.SetLabel(S('UI_TEXT', 'each_block_is_a_scene_as_wide'))
         self.canvas.SetVirtualSize(wx.Size(w, h))
         self._buttons()
         self.canvas.Refresh(False)
@@ -8580,7 +8577,7 @@ class BeatBoardDialog(wx.Dialog):
             z = last[act]
             x0, x1 = a["x"], z["x"] + z["w"]
             dc.SetFont(bold)
-            dc.DrawText("ACT %d" % act, x0, self.FromDIP(14))
+            dc.DrawText(S('UI_TEXT', 'act_d') % act, x0, self.FromDIP(14))
             dc.DrawLine(x0, self.FromDIP(40), x1, self.FromDIP(40))
             dc.DrawLine(x0, self.FromDIP(34), x0, self.FromDIP(40))
             dc.DrawLine(x1, self.FromDIP(34), x1, self.FromDIP(40))
@@ -8601,7 +8598,7 @@ class BeatBoardDialog(wx.Dialog):
             self.items.remove(it)
             self.items.append(it)
         if it is not None and self.mode == 1:
-            self.hint.SetLabel((it["tip"] or "(no synopsis)")[:200])
+            self.hint.SetLabel((it["tip"] or S('UI_TEXT', 'no_synopsis'))[:200])
         self._buttons()
         self.canvas.Refresh(False)
         self.canvas.SetFocus()
@@ -8652,18 +8649,18 @@ class BeatBoardDialog(wx.Dialog):
         if it is None:
             return
         if it["kind"] == "beat":
-            with wx.TextEntryDialog(self, "Beat:", "Edit Beat", it["beat"]["text"],
+            with wx.TextEntryDialog(self, S('UI_TEXT', 'beat'), S('UI_TEXT', 'edit_beat'), it["beat"]["text"],
                                     style=wx.OK | wx.CANCEL | wx.TE_MULTILINE) as dlg:
                 if dlg.ShowModal() == wx.ID_OK:
-                    it["beat"]["text"] = dlg.GetValue().strip() or "New beat"
+                    it["beat"]["text"] = dlg.GetValue().strip() or S('UI_TEXT', 'new_beat')
                     self.frame.board_changed()
         else:
             els = self._elements()
-            with wx.TextEntryDialog(self, "Synopsis of this scene:", "Edit Scene Synopsis", it["body"],
+            with wx.TextEntryDialog(self, S('UI_TEXT', 'synopsis_of_this_scene'), S('UI_TEXT', 'edit_scene_synopsis'), it["body"],
                                     style=wx.OK | wx.CANCEL | wx.TE_MULTILINE) as dlg:
                 if dlg.ShowModal() == wx.ID_OK:
                     v = self.frame.view
-                    v._push_undo("Scene synopsis")
+                    v._push_undo(S('UI_TEXT', 'scene_synopsis'))
                     els[it["head"]].synopsis = dlg.GetValue().strip()
                     v._after_edit()
         self.rebuild()
@@ -8680,7 +8677,7 @@ class BeatBoardDialog(wx.Dialog):
             self.frame.board_changed()
         else:
             v = self.frame.view
-            v._push_undo("Card colour")
+            v._push_undo(S('UI_TEXT', 'card_colour'))
             self._elements()[it["head"]].card = nxt
             v._after_edit()
         self.rebuild()
@@ -8689,7 +8686,7 @@ class BeatBoardDialog(wx.Dialog):
         it = self._selected()
         if it is None or it["kind"] != "beat":
             return
-        if wx.MessageBox("Delete this beat?", "Story Wall", wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+        if wx.MessageBox(S('UI_TEXT', 'delete_this_beat'), S('UI_TEXT', 'story_wall'), wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
             return
         b = xtra.board(self.frame.meta)
         b["beats"] = [x for x in b["beats"] if x is not it["beat"]]
@@ -8702,7 +8699,7 @@ class BeatBoardDialog(wx.Dialog):
         if it is None or it["kind"] != "beat":
             return
         v = self.frame.view
-        v._push_undo("Beat to scene")
+        v._push_undo(S('UI_TEXT', 'beat_to_scene'))
         new = xtra.beat_to_scene(it["beat"])
         end = v.elements
         if len(end) == 1 and not end[0].text.strip() and not end[0].img:
@@ -8711,7 +8708,7 @@ class BeatBoardDialog(wx.Dialog):
             end.extend(new)
         sc.ensure_uids(end)
         v._after_edit()
-        self.frame.SetStatusText("Beat added to the end of the script as a new scene", 0)
+        self.frame.SetStatusText(S('UI_TEXT', 'beat_added_to_the_end_of_the'), 0)
         self.rebuild()
 
     def _set_act(self, n):
@@ -8728,8 +8725,8 @@ class BeatBoardDialog(wx.Dialog):
         self.rebuild()
 
     def on_arrange(self, evt):
-        if wx.MessageBox("Put the scene cards back in script order? Your beats stay where they are.",
-                         "Story Wall", wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+        if wx.MessageBox(S('UI_TEXT', 'put_the_scene_cards_back_in_script'),
+                         S('UI_TEXT', 'story_wall'), wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
             return
         xtra.board(self.frame.meta)["pos"] = {}
         self.frame.board_changed()
@@ -8740,21 +8737,21 @@ class VersionHistoryDialog(wx.Dialog):
     """Snapshots of the whole script: save one, go back to one, or pull selected changes out of one."""
 
     def __init__(self, frame):
-        super().__init__(frame, title="Version History", style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        super().__init__(frame, title=S('UI_TEXT', 'version_history_2'), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.frame = frame
         d = self.FromDIP
         self.info = wx.StaticText(self, label="")
         self.list = _ReportList(self)
-        for j, (name, w) in enumerate((("Saved", 190), ("Name", 260), ("Paragraphs", 90), ("", 70))):
+        for j, (name, w) in enumerate(((S('UI_TEXT', 'saved'), 190), (S('UI_TEXT', 'name'), 260), (S('UI_TEXT', 'paragraphs'), 90), ("", 70))):
             self.list.InsertColumn(j, name, wx.LIST_FORMAT_RIGHT if j == 2 else wx.LIST_FORMAT_LEFT, d(w))
         self.list.SetMinSize(wx.Size(d(640), d(280)))
         self.list.Bind(wx.EVT_LIST_ITEM_SELECTED, lambda e: self._buttons())
         self.list.Bind(wx.EVT_LIST_ITEM_DESELECTED, lambda e: self._buttons())
         btns = wx.BoxSizer(wx.VERTICAL)
         self.buttons = {}
-        for key, label, fn in (("save", "&Save Version...", self.on_save), ("restore", "&Restore This Version...", self.on_restore),
-                               ("merge", "&Compare and Merge...", self.on_merge), ("del", "&Delete", self.on_delete),
-                               ("close", "Close", lambda e: self.EndModal(wx.ID_CLOSE))):
+        for key, label, fn in (("save", S('UI_TEXT', 'save_version'), self.on_save), ("restore", S('UI_TEXT', 'restore_this_version'), self.on_restore),
+                               ("merge", S('UI_TEXT', 'compare_and_merge'), self.on_merge), ("del", S('UI_TEXT', 'delete_2'), self.on_delete),
+                               ("close", S('UI_TEXT', 'close'), lambda e: self.EndModal(wx.ID_CLOSE))):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             btns.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
@@ -8777,8 +8774,7 @@ class VersionHistoryDialog(wx.Dialog):
             self.list.InsertItem(r, xtra.version_label(ver))
             self.list.SetItem(r, 1, ver.get("name") or ("(automatic)" if ver.get("auto") else ""))
             self.list.SetItem(r, 2, str(ver.get("n", "")))
-        self.info.SetLabel(f"{len(vers)} saved versions (the newest {xtra.VERSION_LIMIT} are kept). A version is also "
-                           f"saved automatically when you save after {xtra.AUTO_VERSION_MINUTES} minutes of changes.")
+        self.info.SetLabel(S('UI_TEXT', 'v0_saved_versions_the_newest_v1_are', v0=len(vers), v1=xtra.VERSION_LIMIT, v2=xtra.AUTO_VERSION_MINUTES))
         self._buttons()
 
     def _index(self):
@@ -8792,7 +8788,7 @@ class VersionHistoryDialog(wx.Dialog):
             self.buttons[k].Enable(on)
 
     def on_save(self, evt):
-        with wx.TextEntryDialog(self, "Name for this version (optional):", "Save Version", "") as dlg:
+        with wx.TextEntryDialog(self, S('UI_TEXT', 'name_for_this_version_optional'), S('UI_TEXT', 'save_version_2'), "") as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             self.frame.save_version(dlg.GetValue().strip())
@@ -8802,8 +8798,7 @@ class VersionHistoryDialog(wx.Dialog):
         k = self._index()
         if k is None:
             return
-        if wx.MessageBox("Replace the script with this version? The script as it is now is saved as a version first, "
-                         "and you can also undo this with Edit > Undo.", "Version History",
+        if wx.MessageBox(S('UI_TEXT', 'replace_the_script_with_this_version_the'), S('UI_TEXT', 'version_history_2'),
                          wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
             return
         self.frame.restore_version(k)
@@ -8818,7 +8813,7 @@ class VersionHistoryDialog(wx.Dialog):
 
     def on_delete(self, evt):
         k = self._index()
-        if k is not None and wx.MessageBox("Delete this saved version?", "Version History",
+        if k is not None and wx.MessageBox(S('UI_TEXT', 'delete_this_saved_version'), S('UI_TEXT', 'version_history_2'),
                                            wx.YES_NO | wx.ICON_QUESTION, self) == wx.YES:
             xtra.delete_version(self.frame.meta, k)
             self.frame.board_changed()
@@ -8829,18 +8824,18 @@ class AlternateTakesDialog(wx.Dialog):
     """Every paragraph that has alternate takes, with its takes side by side: use one, edit, add or delete."""
 
     def __init__(self, frame):
-        super().__init__(frame, title="Alternate Dialogue", style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.STAY_ON_TOP)
+        super().__init__(frame, title=S('UI_TEXT', 'alternate_dialogue_2'), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.STAY_ON_TOP)
         self.frame = frame
         self._quiet = False
         self.rows = []
         d = self.FromDIP
         self.info = wx.StaticText(self, label="")
         self.paras = _ReportList(self)
-        for j, (name, w) in enumerate((("Scene", 55), ("Character", 150), ("Live text", 330), ("Takes", 55))):
+        for j, (name, w) in enumerate((("Scene", 55), ("Character", 150), (S('UI_TEXT', 'live_text'), 330), (S('UI_TEXT', 'takes'), 55))):
             self.paras.InsertColumn(j, name, wx.LIST_FORMAT_RIGHT if j in (0, 3) else wx.LIST_FORMAT_LEFT, d(w))
         self.paras.SetMinSize(wx.Size(d(640), d(170)))
         self.takes = _ReportList(self)
-        for j, (name, w) in enumerate((("Take", 90), ("Text", 540))):
+        for j, (name, w) in enumerate(((S('UI_TEXT', 'take'), 90), ("Text", 540))):
             self.takes.InsertColumn(j, name, wx.LIST_FORMAT_LEFT, d(w))
         self.takes.SetMinSize(wx.Size(d(640), d(170)))
         self.paras.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_para)
@@ -8849,17 +8844,17 @@ class AlternateTakesDialog(wx.Dialog):
         self.takes.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self.on_use(e))
         btns = wx.BoxSizer(wx.VERTICAL)
         self.buttons = {}
-        for key, label, fn in (("use", "&Use This Take", self.on_use), ("edit", "&Edit Take...", self.on_edit),
-                               ("add", "&Add Take...", self.on_add), ("del", "&Delete Take", self.on_delete),
-                               ("goto", "&Go To Paragraph", self.on_goto), ("clear", "Discard &All Other Takes", self.on_clear),
-                               ("close", "Close", lambda e: self.Close())):
+        for key, label, fn in (("use", S('UI_TEXT', 'use_this_take'), self.on_use), ("edit", S('UI_TEXT', 'edit_take_2'), self.on_edit),
+                               ("add", S('UI_TEXT', 'add_take_2'), self.on_add), ("del", S('UI_TEXT', 'delete_take'), self.on_delete),
+                               ("goto", S('UI_TEXT', 'go_to_paragraph'), self.on_goto), ("clear", S('UI_TEXT', 'discard_all_other_takes_2'), self.on_clear),
+                               ("close", S('UI_TEXT', 'close'), lambda e: self.Close())):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             btns.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
             self.buttons[key] = b
         left = wx.BoxSizer(wx.VERTICAL)
         left.Add(self.paras, 1, wx.EXPAND | wx.BOTTOM, 6)
-        left.Add(wx.StaticText(self, label="Takes of the selected paragraph (the first is what the script shows now):"), 0, wx.BOTTOM, 4)
+        left.Add(wx.StaticText(self, label=S('UI_TEXT', 'takes_of_the_selected_paragraph_the_first')), 0, wx.BOTTOM, 4)
         left.Add(self.takes, 1, wx.EXPAND)
         row = wx.BoxSizer(wx.HORIZONTAL)
         row.Add(left, 1, wx.EXPAND | wx.RIGHT, 8)
@@ -8917,8 +8912,8 @@ class AlternateTakesDialog(wx.Dialog):
                 self.paras.Select(pick)
         finally:
             self._quiet = False
-        self.info.SetLabel(f"{len(self.rows)} paragraphs have alternate takes." if self.rows else
-                           "No paragraph has alternate takes yet. Put the cursor in a paragraph and use Add Alternate.")
+        self.info.SetLabel(S('UI_TEXT', 'v0_paragraphs_have_alternate_takes', v0=len(self.rows)) if self.rows else
+                           S('UI_TEXT', 'no_paragraph_has_alternate_takes_yet_put'))
         self.fill_takes()
 
     def fill_takes(self, select=0):
@@ -8926,7 +8921,7 @@ class AlternateTakesDialog(wx.Dialog):
         i = self._para()
         if i is not None and i < len(self.frame.view.elements):
             for k, t in enumerate(xtra.alt_takes(self.frame.view.elements[i])):
-                self.takes.InsertItem(k, "Live" if k == 0 else f"Take {k + 1}")
+                self.takes.InsertItem(k, S('UI_TEXT', 'live') if k == 0 else f"Take {k + 1}")
                 self.takes.SetItem(k, 1, " ".join(t.split()))
             if self.takes.GetItemCount():
                 self.takes.Select(min(select, self.takes.GetItemCount() - 1))
@@ -8970,28 +8965,28 @@ class AlternateTakesDialog(wx.Dialog):
     def on_use(self, evt):
         k = self._take()
         if k:
-            self._edit("Use alternate", lambda el: xtra.alt_use(el, k))
+            self._edit(S('UI_TEXT', 'use_alternate'), lambda el: xtra.alt_use(el, k))
 
     def _ask(self, title, value=""):
-        with wx.TextEntryDialog(self, "Text:", title, value, style=wx.OK | wx.CANCEL | wx.TE_MULTILINE) as dlg:
+        with wx.TextEntryDialog(self, S('UI_TEXT', 'text'), title, value, style=wx.OK | wx.CANCEL | wx.TE_MULTILINE) as dlg:
             return dlg.GetValue().strip() if dlg.ShowModal() == wx.ID_OK else None
 
     def on_edit(self, evt):
         k, i = self._take(), self._para()
         if k is None or i is None:
             return
-        text = self._ask("Edit Take", xtra.alt_takes(self.frame.view.elements[i])[k])
+        text = self._ask(S('UI_TEXT', 'edit_take'), xtra.alt_takes(self.frame.view.elements[i])[k])
         if text:
-            self._edit("Edit alternate", lambda el: xtra.alt_edit(el, k, text), k)
+            self._edit(S('UI_TEXT', 'edit_alternate'), lambda el: xtra.alt_edit(el, k, text), k)
 
     def on_add(self, evt):
         i = self._para()
         if i is None:
             return
-        text = self._ask("Add Take", self.frame.view.elements[i].text)
+        text = self._ask(S('UI_TEXT', 'add_take'), self.frame.view.elements[i].text)
         if text:
             n = len(self.frame.view.elements[i].alts) + 1
-            self._edit("Add alternate", lambda el: el.alts.append(text), n)
+            self._edit(S('UI_TEXT', 'add_alternate'), lambda el: el.alts.append(text), n)
 
     def on_delete(self, evt):
         k = self._take()
@@ -9000,12 +8995,12 @@ class AlternateTakesDialog(wx.Dialog):
             return
         if not self.frame.view.elements[i].alts:
             return
-        self._edit("Delete alternate", lambda el: xtra.alt_delete(el, k), max(0, k - 1))
+        self._edit(S('UI_TEXT', 'delete_alternate'), lambda el: xtra.alt_delete(el, k), max(0, k - 1))
 
     def on_clear(self, evt):
-        if wx.MessageBox("Keep only the live text and discard the other takes of this paragraph?",
-                         "Alternate Dialogue", wx.YES_NO | wx.ICON_QUESTION, self) == wx.YES:
-            self._edit("Discard alternates", xtra.alt_clear)
+        if wx.MessageBox(S('UI_TEXT', 'keep_only_the_live_text_and_discard'),
+                         S('UI_TEXT', 'alternate_dialogue_2'), wx.YES_NO | wx.ICON_QUESTION, self) == wx.YES:
+            self._edit(S('UI_TEXT', 'discard_alternates'), xtra.alt_clear)
 
 
 class SpellDialog(wx.Dialog):
@@ -9025,9 +9020,9 @@ class SpellDialog(wx.Dialog):
         self.list.Bind(wx.EVT_LISTBOX, lambda e: self.edit.SetValue(self.list.GetStringSelection()))
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.on_change(None))
         btns = wx.BoxSizer(wx.VERTICAL)
-        for label, fn in (("&Change", self.on_change), ("Change A&ll", self.on_change_all),
-                          ("&Ignore", self.on_ignore), ("Ignore All", self.on_ignore_all),
-                          ("&Add to Dictionary", self.on_add), ("Close", lambda e: self.Close())):
+        for label, fn in ((S('UI_TEXT', 'change'), self.on_change), (S('UI_TEXT', 'change_all'), self.on_change_all),
+                          (S('UI_TEXT', 'ignore'), self.on_ignore), (S('UI_TEXT', 'ignore_all'), self.on_ignore_all),
+                          (S('UI_TEXT', 'add_to_dictionary'), self.on_add), (S('UI_TEXT', 'close'), lambda e: self.Close())):
             b = wx.Button(self, label=label)
             b.Bind(wx.EVT_BUTTON, fn)
             btns.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
@@ -9136,14 +9131,14 @@ class TableReadDialog(wx.Dialog):
         super().__init__(frame, title=S('DIALOG_TITLES', 'table_read_options'))
         self.boxes = {}
         col = wx.BoxSizer(wx.VERTICAL)
-        for key, label in (("scene", "Read scene headings"), ("action", "Read action (narrator voice)"),
-                           ("paren", "Read parentheticals"), ("transition", "Read transitions"),
-                           ("names", "Say the character's name before each line")):
+        for key, label in (("scene", S('UI_TEXT', 'read_scene_headings')), ("action", S('UI_TEXT', 'read_action_narrator_voice')),
+                           ("paren", S('UI_TEXT', 'read_parentheticals')), ("transition", S('UI_TEXT', 'read_transitions')),
+                           ("names", S('UI_TEXT', 'say_the_character_s_name_before_each'))):
             cb = wx.CheckBox(self, label=label)
             cb.SetValue(bool(opts[key]))
             self.boxes[key] = cb
             col.Add(cb, 0, wx.BOTTOM, 4)
-        self.start = wx.Choice(self, choices=["Start at the caret", "Start at the beginning"])
+        self.start = wx.Choice(self, choices=[S('UI_TEXT', 'start_at_the_caret'), S('UI_TEXT', 'start_at_the_beginning')])
         self.start.SetSelection(0 if opts["from"] == "caret" else 1)
         self.rate = wx.SpinCtrl(self, min=80, max=400, initial=int(opts["rate"]))
         r1 = wx.BoxSizer(wx.HORIZONTAL)
@@ -9169,12 +9164,12 @@ class TagSelectionDialog(wx.Dialog):
     NEW = "New Category..."
 
     def __init__(self, parent, text, book):
-        super().__init__(parent, title="Tag Selection")
+        super().__init__(parent, title=S('UI_TEXT', 'tag_selection_2'))
         self.book = book
         self.cats = list(book["cats"])
         s = wx.BoxSizer(wx.VERTICAL)
         shown = text if len(text) <= 70 else text[:69] + "\u2026"
-        s.Add(wx.StaticText(self, label="Selected text:"), 0, wx.LEFT | wx.RIGHT | wx.TOP, 12)
+        s.Add(wx.StaticText(self, label=S('UI_TEXT', 'selected_text')), 0, wx.LEFT | wx.RIGHT | wx.TOP, 12)
         st = wx.StaticText(self, label=shown.replace("&", "&&"))
         st.SetFont(st.GetFont().Bold())
         s.Add(st, 0, wx.ALL, 12)
@@ -9187,7 +9182,7 @@ class TagSelectionDialog(wx.Dialog):
         self.swatch = wx.Panel(self, size=(22, 22))
         row.Add(self.swatch, 0, wx.LEFT | wx.ALIGN_CENTER_VERTICAL, 8)
         grid.Add(row, 1, wx.EXPAND)
-        self.newcat_lbl = wx.StaticText(self, label="&New category:")
+        self.newcat_lbl = wx.StaticText(self, label=S('UI_TEXT', 'new_category'))
         grid.Add(self.newcat_lbl, 0, wx.ALIGN_CENTER_VERTICAL)
         self.newcat = wx.TextCtrl(self)
         grid.Add(self.newcat, 1, wx.EXPAND)
@@ -9195,7 +9190,7 @@ class TagSelectionDialog(wx.Dialog):
         self.name = wx.ComboBox(self, style=wx.CB_DROPDOWN)
         grid.Add(self.name, 1, wx.EXPAND)
         s.Add(grid, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 12)
-        self.all_cb = wx.CheckBox(self, label="Tag &all occurrences of this text in the script")
+        self.all_cb = wx.CheckBox(self, label=S('UI_TEXT', 'tag_all_occurrences_of_this_text_in'))
         s.Add(self.all_cb, 0, wx.ALL, 12)
         btns = wx.StdDialogButtonSizer()
         ok = wx.Button(self, wx.ID_OK)
@@ -9272,27 +9267,27 @@ class TagSelectionDialog(wx.Dialog):
 class TagManagerDialog(wx.Dialog):
 
     def __init__(self, parent, frame):
-        super().__init__(parent, title="Tag Manager", size=(560, 520), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        super().__init__(parent, title=S('UI_TEXT', 'tag_manager_2'), size=(560, 520), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.frame = frame
         self.goto = None
         s = wx.BoxSizer(wx.VERTICAL)
-        s.Add(wx.StaticText(self, label="Categories and the tags in them (number of places tagged):"), 0,
+        s.Add(wx.StaticText(self, label=S('UI_TEXT', 'categories_and_the_tags_in_them_number')), 0,
               wx.ALL, 10)
         body = wx.BoxSizer(wx.HORIZONTAL)
         self.tree = wx.TreeCtrl(self, style=wx.TR_HIDE_ROOT | wx.TR_HAS_BUTTONS | wx.TR_LINES_AT_ROOT | wx.TR_SINGLE)
         body.Add(self.tree, 1, wx.EXPAND | wx.LEFT | wx.BOTTOM, 10)
         col = wx.BoxSizer(wx.VERTICAL)
         self.btns = {}
-        for key, label in (("newcat", "New &Category..."), ("newitem", "New &Tag..."), ("rename", "&Rename..."),
-                           ("color", "Colo&ur..."), ("merge", "&Merge Into..."),
-                           ("tagall", "Tag &All Occurrences"), ("goto", "&Go To"), ("delete", "&Delete...")):
+        for key, label in (("newcat", S('UI_TEXT', 'new_category_2')), ("newitem", S('UI_TEXT', 'new_tag')), ("rename", S('UI_TEXT', 'rename')),
+                           ("color", "Colo&ur..."), ("merge", S('UI_TEXT', 'merge_into')),
+                           ("tagall", S('UI_TEXT', 'tag_all_occurrences')), ("goto", "&Go To"), ("delete", S('UI_TEXT', 'delete_3'))):
             b = wx.Button(self, label=label)
             col.Add(b, 0, wx.EXPAND | wx.BOTTOM, 6)
             b.Bind(wx.EVT_BUTTON, lambda e, k=key: self._act(k))
             self.btns[key] = b
         body.Add(col, 0, wx.ALL, 10)
         s.Add(body, 1, wx.EXPAND)
-        self.show_cb = wx.CheckBox(self, label="&Show tags in the script")
+        self.show_cb = wx.CheckBox(self, label=S('UI_TEXT', 'show_tags_in_the_script_2'))
         self.show_cb.SetValue(bool((frame.meta.get("tags") or {}).get("show", True)))
         self.show_cb.Bind(wx.EVT_CHECKBOX, lambda e: frame.set_tags_shown(self.show_cb.GetValue()))
         s.Add(self.show_cb, 0, wx.LEFT | wx.RIGHT, 10)
@@ -9363,7 +9358,7 @@ class TagManagerDialog(wx.Dialog):
         self.EndModal(wx.ID_CLOSE)
 
     def _ask(self, prompt, value=""):
-        with wx.TextEntryDialog(self, prompt, "Tag Manager", value) as dlg:
+        with wx.TextEntryDialog(self, prompt, S('UI_TEXT', 'tag_manager_2'), value) as dlg:
             theme_dialog(dlg, self.frame)
             if dlg.ShowModal() == wx.ID_OK:
                 return " ".join(dlg.GetValue().split())
@@ -9387,24 +9382,24 @@ class TagManagerDialog(wx.Dialog):
         sel = self._sel()
         keep = sel
         if key == "newcat":
-            name = self._ask("Name of the new category:")
+            name = self._ask(S('UI_TEXT', 'name_of_the_new_category'))
             if not name:
                 return
-            v.edit_tags("Add tag category", lambda: sc.tag_new_cat(self._book(), name))
+            v.edit_tags(S('UI_TEXT', 'add_tag_category'), lambda: sc.tag_new_cat(self._book(), name))
             keep = ("cat", sc.tag_new_cat(self._book(), name)["id"])
         elif key == "newitem" and sel:
             cid = self._cat_of(sel)
-            name = self._ask("Name of the new tag:")
+            name = self._ask(S('UI_TEXT', 'name_of_the_new_tag'))
             if not name or not cid:
                 return
-            v.edit_tags("Add tag", lambda: sc.tag_new_item(self._book(), name, cid))
+            v.edit_tags(S('UI_TEXT', 'add_tag'), lambda: sc.tag_new_item(self._book(), name, cid))
             keep = ("item", sc.tag_new_item(self._book(), name, cid)["id"])
         elif key == "rename" and sel:
             obj = sc.tag_cat(tb, sel[1]) if sel[0] == "cat" else sc.tag_item(tb, sel[1])
-            name = self._ask("New name:", obj["name"])
+            name = self._ask(S('UI_TEXT', 'new_name'), obj["name"])
             if not name or name == obj["name"]:
                 return
-            v.edit_tags("Rename tag", lambda: self._book_set(sel, "name", name))
+            v.edit_tags(S('UI_TEXT', 'rename_tag'), lambda: self._book_set(sel, "name", name))
         elif key == "color" and sel and sel[0] == "cat":
             cat = sc.tag_cat(tb, sel[1])
             data = wx.ColourData()
@@ -9413,44 +9408,44 @@ class TagManagerDialog(wx.Dialog):
                 if dlg.ShowModal() != wx.ID_OK:
                     return
                 col = dlg.GetColourData().GetColour().GetAsString(wx.C2S_HTML_SYNTAX)
-            v.edit_tags("Tag colour", lambda: self._book_set(sel, "color", col))
+            v.edit_tags(S('UI_TEXT', 'tag_colour'), lambda: self._book_set(sel, "color", col))
         elif key == "merge" and sel and sel[0] == "item":
             others = [t for t in tb["items"] if t["id"] != sel[1]]
             if not others:
                 return
             names = [f"{sc.tag_cat(tb, t['cat'])['name']}: {t['name']}" for t in others]
-            with wx.SingleChoiceDialog(self, "Move every place tagged with this tag into:", "Merge Tags", names) as dlg:
+            with wx.SingleChoiceDialog(self, S('UI_TEXT', 'move_every_place_tagged_with_this_tag'), S('UI_TEXT', 'merge_tags_2'), names) as dlg:
                 theme_dialog(dlg, self.frame)
                 if dlg.ShowModal() != wx.ID_OK:
                     return
                 dst = others[dlg.GetSelection()]["id"]
-            v.edit_tags("Merge tags", lambda: sc.tag_merge_items(v.elements, self._book(), sel[1], dst))
+            v.edit_tags(S('UI_TEXT', 'merge_tags'), lambda: sc.tag_merge_items(v.elements, self._book(), sel[1], dst))
             keep = ("item", dst)
         elif key == "tagall" and sel and sel[0] == "item":
             item = sc.tag_item(tb, sel[1])
             found = sc.tag_find_text(v.elements, item["name"], skip=v.omitted)
             if not found:
-                self.frame.SetStatusText("The text \"%s\" is not in the script." % item["name"], 0)
+                self.frame.SetStatusText(S('UI_TEXT', 'the_text_s_is_not_in_the') % item["name"], 0)
                 return
 
             def run():
                 for ei, a, z in found:
                     sc.tag_apply(v.elements[ei], a, z, sel[1])
-            v.edit_tags("Tag all occurrences", run)
+            v.edit_tags(S('UI_TEXT', 'tag_all_occurrences_3'), run)
         elif key == "goto" and sel and sel[0] == "item":
             self.goto = sel[1]
             self.EndModal(wx.ID_OK)
             return
         elif key == "delete" and sel:
             obj = sc.tag_cat(tb, sel[1]) if sel[0] == "cat" else sc.tag_item(tb, sel[1])
-            what = "the category \"%s\" and all its tags" % obj["name"] if sel[0] == "cat" else "the tag \"%s\"" % obj["name"]
-            if wx.MessageBox("Delete %s? The words stay in the script; only the tagging is removed." % what,
+            what = S('UI_TEXT', 'the_category_s_and_all_its_tags') % obj["name"] if sel[0] == "cat" else S('UI_TEXT', 'the_tag_s') % obj["name"]
+            if wx.MessageBox(S('UI_TEXT', 'delete_s_the_words_stay_in_the') % what,
                              APP_NAME, wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
                 return
             if sel[0] == "cat":
-                v.edit_tags("Delete tag category", lambda: sc.tag_delete_cat(v.elements, self._book(), sel[1]))
+                v.edit_tags(S('UI_TEXT', 'delete_tag_category'), lambda: sc.tag_delete_cat(v.elements, self._book(), sel[1]))
             else:
-                v.edit_tags("Delete tag", lambda: sc.tag_delete_items(v.elements, self._book(), [sel[1]]))
+                v.edit_tags(S('UI_TEXT', 'delete_tag'), lambda: sc.tag_delete_items(v.elements, self._book(), [sel[1]]))
             keep = None
         self._fill(keep)
 
@@ -9465,30 +9460,30 @@ class TagModePanel(wx.Frame):
     NEW = "New Category..."
 
     def __init__(self, frame):
-        super().__init__(frame, title="Tag Mode", style=wx.CAPTION | wx.CLOSE_BOX | wx.FRAME_FLOAT_ON_PARENT
+        super().__init__(frame, title=S('UI_TEXT', 'tag_mode'), style=wx.CAPTION | wx.CLOSE_BOX | wx.FRAME_FLOAT_ON_PARENT
                          | wx.FRAME_TOOL_WINDOW | wx.RESIZE_BORDER)
         self.frame = frame
         self.book = sc.tag_book(frame.meta)
         s = wx.BoxSizer(wx.VERTICAL)
-        s.Add(wx.StaticText(self, label="Select words in the script (or double-click a word) to tag them."), 0,
+        s.Add(wx.StaticText(self, label=S('UI_TEXT', 'select_words_in_the_script_or_double')), 0,
               wx.ALL, 10)
         grid = wx.FlexGridSizer(3, 2, 6, 8)
         grid.AddGrowableCol(1, 1)
         grid.Add(wx.StaticText(self, label="&Category:"), 0, wx.ALIGN_CENTER_VERTICAL)
         self.cat_ch = wx.Choice(self)
         grid.Add(self.cat_ch, 1, wx.EXPAND)
-        self.newcat_lbl = wx.StaticText(self, label="&New category:")
+        self.newcat_lbl = wx.StaticText(self, label=S('UI_TEXT', 'new_category'))
         grid.Add(self.newcat_lbl, 0, wx.ALIGN_CENTER_VERTICAL)
         self.newcat = wx.TextCtrl(self)
         grid.Add(self.newcat, 1, wx.EXPAND)
         grid.Add(wx.StaticText(self, label="&Tag:"), 0, wx.ALIGN_CENTER_VERTICAL)
         self.name = wx.ComboBox(self, style=wx.CB_DROPDOWN)
-        self.name.SetHint("empty = use the selected words")
+        self.name.SetHint(S('UI_TEXT', 'empty_use_the_selected_words'))
         grid.Add(self.name, 1, wx.EXPAND)
         s.Add(grid, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
-        self.all_cb = wx.CheckBox(self, label="Tag &all occurrences")
+        self.all_cb = wx.CheckBox(self, label=S('UI_TEXT', 'tag_all_occurrences_2'))
         s.Add(self.all_cb, 0, wx.ALL, 10)
-        done = wx.Button(self, wx.ID_CLOSE, "&Done")
+        done = wx.Button(self, wx.ID_CLOSE, S('UI_TEXT', 'done'))
         s.Add(done, 0, wx.ALIGN_RIGHT | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.SetSizerAndFit(s)
         self.SetSize((max(380, self.GetSize().width), self.GetSize().height))
@@ -9536,7 +9531,7 @@ class TagModePanel(wx.Frame):
 
 class NoteDialog(wx.Dialog):
 
-    def __init__(self, parent, title, text, heading="", hint="", delete_label="&Delete Note"):
+    def __init__(self, parent, title, text, heading="", hint="", delete_label=S('UI_TEXT', 'delete_note')):
         super().__init__(parent, title=title, size=(540, 380),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         s = wx.BoxSizer(wx.VERTICAL)
@@ -9588,7 +9583,7 @@ class NotesDialog(wx.Dialog):
         self.rows = []
         s = wx.BoxSizer(wx.VERTICAL)
         self.lc = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
-        for i, (title, w) in enumerate((("Scene", 60), ("Element", 110), ("Paragraph", 240), ("Note", 400))):
+        for i, (title, w) in enumerate((("Scene", 60), (S('UI_TEXT', 'element'), 110), ("Paragraph", 240), (S('UI_TEXT', 'note'), 400))):
             self.lc.InsertColumn(i, title, width=w)
         s.Add(self.lc, 1, wx.EXPAND | wx.ALL, 10)
         row = wx.BoxSizer(wx.HORIZONTAL)
@@ -9647,8 +9642,8 @@ class NotesDialog(wx.Dialog):
         if i is None:
             return
         ei, _scene, kind, text, note = self.rows[i]
-        with NoteDialog(self, "Script Note", note, heading=f"{kind}: {sc.note_oneline(text, 70)}",
-                        hint="Private note - never printed. Ctrl+Enter to save.") as dlg:
+        with NoteDialog(self, S('UI_TEXT', 'script_note_2'), note, heading=f"{kind}: {sc.note_oneline(text, 70)}",
+                        hint=S('UI_TEXT', 'private_note_never_printed_ctrl_enter_to')) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             text = dlg.value()
@@ -9685,9 +9680,9 @@ class CardsDialog(wx.Dialog):
         s = wx.BoxSizer(wx.VERTICAL)
         top = wx.BoxSizer(wx.HORIZONTAL)
         for label, handler, tip in (
-                ("&New Card", self.on_new, "Add a new scene after the selected card"),
-                ("&Fill Empty Cards", self.on_fill, "Fill cards that have no summary with the first line of the scene"),
-                ("&Print Cards (PDF)...", self.on_pdf, "Six 4 x 3 inch cards to a page, with cut marks")):
+                (S('UI_TEXT', 'new_card'), self.on_new, S('UI_TEXT', 'add_a_new_scene_after_the_selected')),
+                (S('UI_TEXT', 'fill_empty_cards'), self.on_fill, S('UI_TEXT', 'fill_cards_that_have_no_summary_with')),
+                (S('UI_TEXT', 'print_cards_pdf'), self.on_pdf, S('UI_TEXT', 'six_4_x_3_inch_cards_to'))):
             b = wx.Button(self, label=label)
             b.SetToolTip(tip)
             b.Bind(wx.EVT_BUTTON, handler)
@@ -9756,21 +9751,21 @@ class CardsDialog(wx.Dialog):
         v.Add(head_row, 0, wx.EXPAND | wx.ALL, 6)
 
         heading = wx.TextCtrl(card, value=c["heading"], style=wx.BORDER_SIMPLE)
-        heading.SetHint("SCENE HEADING")
+        heading.SetHint(S('UI_TEXT', 'scene_heading'))
         v.Add(heading, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
         syn = wx.TextCtrl(card, value=c["synopsis"], size=(-1, 104),
                           style=wx.TE_MULTILINE | wx.TE_WORDWRAP | wx.BORDER_SIMPLE)
-        syn.SetHint(c["auto"] or "Summary of the scene...")
+        syn.SetHint(c["auto"] or S('UI_TEXT', 'summary_of_the_scene'))
         v.Add(syn, 1, wx.EXPAND | wx.ALL, 6)
 
         btns = wx.BoxSizer(wx.HORIZONTAL)
         w = {"outer": outer, "card": card, "num": num, "info": info, "heading": heading, "syn": syn}
         for key, label, tip, handler in (
-                ("left", "\u2190", "Move this scene earlier", lambda e, i=i: self.move(i, -1)),
-                ("right", "\u2192", "Move this scene later", lambda e, i=i: self.move(i, 1)),
-                ("color", "Colour", "Change the colour label", lambda e, i=i: self.cycle_color(i)),
-                ("go", "Go to", "Apply and jump to this scene in the script", lambda e, i=i: self.go(i)),
-                ("del", "\u2715", "Remove this scene when you press Apply", lambda e, i=i: self.remove(i))):
+                ("left", "\u2190", S('UI_TEXT', 'move_this_scene_earlier'), lambda e, i=i: self.move(i, -1)),
+                ("right", "\u2192", S('UI_TEXT', 'move_this_scene_later'), lambda e, i=i: self.move(i, 1)),
+                ("color", S('UI_TEXT', 'colour_3'), S('UI_TEXT', 'change_the_colour_label'), lambda e, i=i: self.cycle_color(i)),
+                ("go", "Go to", S('UI_TEXT', 'apply_and_jump_to_this_scene_in'), lambda e, i=i: self.go(i)),
+                ("del", "\u2715", S('UI_TEXT', 'remove_this_scene_when_you_press_apply'), lambda e, i=i: self.remove(i))):
             b = wx.Button(card, label=label, style=wx.BU_EXACTFIT)
             b.SetToolTip(tip)
             b.Bind(wx.EVT_BUTTON, handler)
@@ -9921,7 +9916,7 @@ class CardsDialog(wx.Dialog):
         els = sc.apply_cards(self.frame.view.elements, self.cards)
         self.frame.ensure_font_index()
         warnings = []
-        self.frame.export_as("Index cards PDF", ".pdf", lambda: sc.cards_pdf(els, self.frame.meta, warnings))
+        self.frame.export_as(S('UI_TEXT', 'index_cards_pdf'), ".pdf", lambda: sc.cards_pdf(els, self.frame.meta, warnings))
         if warnings:
             wx.MessageBox("\n\n".join(dict.fromkeys(warnings)), APP_NAME, wx.ICON_WARNING, self)
 
@@ -9930,41 +9925,41 @@ class CardsDialog(wx.Dialog):
 
 
 class FormatDialog(wx.Dialog):
-    ALIGNS = [("left", "Left"), ("center", "Centred"), ("right", "Right"), ("justify", "Justified")]
-    SAMPLE = [(sc.ACT, "ACT ONE"), (sc.SCENE, "INT. KITCHEN - DAY"),
-              (sc.ACTION, "Sam stirs a pot and glances at the door. Steam fills the room."),
+    ALIGNS = [("left", S('UI_TEXT', 'left')), ("center", S('UI_TEXT', 'centred')), ("right", S('UI_TEXT', 'right')), ("justify", S('UI_TEXT', 'justified'))]
+    SAMPLE = [(sc.ACT, S('UI_TEXT', 'act_one')), (sc.SCENE, S('UI_TEXT', 'int_kitchen_day')),
+              (sc.ACTION, S('UI_TEXT', 'sam_stirs_a_pot_and_glances_at')),
               (sc.CHARACTER, "SAM"), (sc.PAREN, "(quietly)"),
-              (sc.DIALOGUE, "Is it ready yet? I've been waiting all afternoon and nobody will tell me anything."),
-              (sc.SHOT, "ANGLE ON THE POT"), (sc.GENERAL, "A note to the reader."), (sc.TRANSITION, "CUT TO:"),
-              (sc.MONTAGE, "MONTAGE - SAM'S DAY"), (sc.MONTAGE_ITEM, "He wakes. He cooks. He waits."),
-              (sc.CHARACTER, "SAM"), (sc.LYRICS, "Oh, the pot is boiling over..."),
-              (sc.INTERCUT, "INTERCUT - KITCHEN / HALLWAY"), (sc.SUPER, "SUPER: THREE YEARS LATER"),
-              (sc.SOUND, "SFX: A DOOR SLAMS"), (sc.END_ACT, "END OF ACT ONE"),
-              (sc.VISUAL, "Sam stirs a pot on the stove; steam fills the frame."),
-              (sc.BROLL, "Archive footage: a busy restaurant kitchen."),
-              (sc.AUDIO, "Natural sound: water bubbling."),
-              (sc.NARRATION, "Every great meal starts with patience."),
-              (sc.MUSIC, "MUSIC: Gentle guitar, up and under.")]
-    SAMPLE_AV = [(sc.SCENE, "SECTION 1 - THE KITCHEN"),
-                 (sc.VISUAL, "Wide shot: Sam stirs a pot on the stove; steam fills the frame."),
-                 (sc.NARRATION, "Every great meal starts with patience."),
-                 (sc.BROLL, "Archive footage: a busy restaurant kitchen."),
-                 (sc.SUPER, "SAM COOK, HEAD CHEF"),
-                 (sc.CHARACTER, "SAM"), (sc.PAREN, "(quietly)"), (sc.DIALOGUE, "Is it ready yet?"),
-                 (sc.MUSIC, "MUSIC: Gentle guitar, up and under."),
-                 (sc.SOUND, "SFX: Water bubbling."), (sc.AUDIO, "Natural sound: a door slams."),
-                 (sc.GENERAL, "Production note: confirm the music licence.")]
-    SAMPLE_RADIO = [(sc.ACT, "ACT ONE"), (sc.SCENE, "SEGMENT 1 - THE KITCHEN"),
-                    (sc.SOUND, "SFX: A pot bubbling; a door slams."),
-                    (sc.ACTION, "Sam is alone, waiting. Close to microphone."),
-                    (sc.NARRATION, "Every great meal starts with patience."),
-                    (sc.CHARACTER, "SAM"), (sc.PAREN, "(quietly)"), (sc.DIALOGUE, "Is it ready yet?"),
-                    (sc.MUSIC, "MUSIC: Gentle guitar, up and under."), (sc.TRANSITION, "FADE OUT.")]
-    COLUMN_CHOICES = ["Full width (outside the table)", "VIDEO column (right, picture)", "AUDIO column (left, sound)"]
-    TWOCOL_CHOICES = ["Full width (headings, whole page)", "Right column (speech, directions)",
-                      "Left column (names, cues)"]
+              (sc.DIALOGUE, S('UI_TEXT', 'is_it_ready_yet_i_ve_been')),
+              (sc.SHOT, S('UI_TEXT', 'angle_on_the_pot')), (sc.GENERAL, S('UI_TEXT', 'a_note_to_the_reader')), (sc.TRANSITION, S('UI_TEXT', 'cut_to')),
+              (sc.MONTAGE, S('UI_TEXT', 'montage_sam_s_day')), (sc.MONTAGE_ITEM, S('UI_TEXT', 'he_wakes_he_cooks_he_waits')),
+              (sc.CHARACTER, "SAM"), (sc.LYRICS, S('UI_TEXT', 'oh_the_pot_is_boiling_over')),
+              (sc.INTERCUT, S('UI_TEXT', 'intercut_kitchen_hallway')), (sc.SUPER, S('UI_TEXT', 'super_three_years_later')),
+              (sc.SOUND, S('UI_TEXT', 'sfx_a_door_slams')), (sc.END_ACT, S('UI_TEXT', 'end_of_act_one')),
+              (sc.VISUAL, S('UI_TEXT', 'sam_stirs_a_pot_on_the_stove')),
+              (sc.BROLL, S('UI_TEXT', 'archive_footage_a_busy_restaurant_kitchen')),
+              (sc.AUDIO, S('UI_TEXT', 'natural_sound_water_bubbling')),
+              (sc.NARRATION, S('UI_TEXT', 'every_great_meal_starts_with_patience')),
+              (sc.MUSIC, S('UI_TEXT', 'music_gentle_guitar_up_and_under'))]
+    SAMPLE_AV = [(sc.SCENE, S('UI_TEXT', 'section_1_the_kitchen')),
+                 (sc.VISUAL, S('UI_TEXT', 'wide_shot_sam_stirs_a_pot_on')),
+                 (sc.NARRATION, S('UI_TEXT', 'every_great_meal_starts_with_patience')),
+                 (sc.BROLL, S('UI_TEXT', 'archive_footage_a_busy_restaurant_kitchen')),
+                 (sc.SUPER, S('UI_TEXT', 'sam_cook_head_chef')),
+                 (sc.CHARACTER, "SAM"), (sc.PAREN, "(quietly)"), (sc.DIALOGUE, S('UI_TEXT', 'is_it_ready_yet')),
+                 (sc.MUSIC, S('UI_TEXT', 'music_gentle_guitar_up_and_under')),
+                 (sc.SOUND, S('UI_TEXT', 'sfx_water_bubbling')), (sc.AUDIO, S('UI_TEXT', 'natural_sound_a_door_slams')),
+                 (sc.GENERAL, S('UI_TEXT', 'production_note_confirm_the_music_licence'))]
+    SAMPLE_RADIO = [(sc.ACT, S('UI_TEXT', 'act_one')), (sc.SCENE, S('UI_TEXT', 'segment_1_the_kitchen')),
+                    (sc.SOUND, S('UI_TEXT', 'sfx_a_pot_bubbling_a_door_slams')),
+                    (sc.ACTION, S('UI_TEXT', 'sam_is_alone_waiting_close_to_microphone')),
+                    (sc.NARRATION, S('UI_TEXT', 'every_great_meal_starts_with_patience')),
+                    (sc.CHARACTER, "SAM"), (sc.PAREN, "(quietly)"), (sc.DIALOGUE, S('UI_TEXT', 'is_it_ready_yet')),
+                    (sc.MUSIC, S('UI_TEXT', 'music_gentle_guitar_up_and_under')), (sc.TRANSITION, S('UI_TEXT', 'fade_out'))]
+    COLUMN_CHOICES = [S('UI_TEXT', 'full_width_outside_the_table'), S('UI_TEXT', 'video_column_right_picture'), S('UI_TEXT', 'audio_column_left_sound')]
+    TWOCOL_CHOICES = [S('UI_TEXT', 'full_width_headings_whole_page'), S('UI_TEXT', 'right_column_speech_directions'),
+                      S('UI_TEXT', 'left_column_names_cues')]
     TWOCOL_BOX = {0: (15, 60), 1: (30, 45), 2: (15, 15)}
-    ROLE_CHOICES = ["Plain text (a heading, direction or cue)", "Speech (dialogue-like, follows its speaker)"]
+    ROLE_CHOICES = [S('UI_TEXT', 'plain_text_a_heading_direction_or_cue'), S('UI_TEXT', 'speech_dialogue_like_follows_its_speaker')]
 
     def __init__(self, parent, current=None):
         super().__init__(parent, title=S('DIALOG_TITLES', 'script_formats'), size=(1340, 860),
@@ -9998,8 +9993,6 @@ class FormatDialog(wx.Dialog):
         self.name_tc = wx.TextCtrl(fp)
         self.desc_tc = wx.TextCtrl(fp)
         self.lines_sp = wx.SpinCtrl(fp, min=sc.LINES_MIN, max=sc.LINES_MAX, initial=55, size=(80, -1))
-        self.runin_cb = wx.CheckBox(fp, label=S('DIALOG_LABELS', 'move_dialogue_up'))
-        self.runin_cb.SetToolTip(S('DIALOG_LABELS', 'moves_the_speech_up_with_two_columns_also'))
         self.header_tc = wx.TextCtrl(fp)
         self.footer_tc = wx.TextCtrl(fp)
         self.av_cb = wx.CheckBox(fp, label=S('DIALOG_LABELS', 'ruled_two_column_a_v_table_audio_video'))
@@ -10016,20 +10009,19 @@ class FormatDialog(wx.Dialog):
         heads.Add(self.at_tc, 0)
         top = wx.FlexGridSizer(0, 2, 6, 8)
         top.AddGrowableCol(1, 1)
-        for label, ctrl in (("Name", self.name_tc), ("Description", self.desc_tc),
-                            ("Lines per page", self.lines_sp),
-                            ("Move dialogue up", self.runin_cb),
-                            ("Two-column layout (BBC style)", self.twocol_cb),
+        for label, ctrl in ((S('UI_TEXT', 'name'), self.name_tc), ("Description", self.desc_tc),
+                            (S('UI_TEXT', 'lines_per_page'), self.lines_sp),
+                            (S('UI_TEXT', 'two_column_layout_bbc_style'), self.twocol_cb),
                             (S('DIALOG_LABELS', 'act_page_break_row'), self.actbreak_cb),
-                            ("A/V columns", self.flip_cb),
-                            ("A/V table", self.av_cb),
-                            ("A/V column headings", heads),
-                            ("New scripts start with page header", self.header_tc),
-                            ("... and page footer", self.footer_tc)):
+                            (S('UI_TEXT', 'a_v_columns'), self.flip_cb),
+                            (S('UI_TEXT', 'a_v_table'), self.av_cb),
+                            (S('UI_TEXT', 'a_v_column_headings'), heads),
+                            (S('UI_TEXT', 'new_scripts_start_with_page_header'), self.header_tc),
+                            (S('UI_TEXT', 'and_page_footer'), self.footer_tc)):
             top.Add(wx.StaticText(fp, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
             top.Add(ctrl, 1, wx.EXPAND)
 
-        bs = wx.StaticBoxSizer(wx.VERTICAL, fp, "Element type")
+        bs = wx.StaticBoxSizer(wx.VERTICAL, fp, S('UI_TEXT', 'element_type'))
         sb = bs.GetStaticBox()
         self.kind_ch = wx.Choice(sb, choices=[str(k) for k in self.kinds])
         self.kind_ch.SetSelection(0)
@@ -10049,11 +10041,8 @@ class FormatDialog(wx.Dialog):
         self.before_sp = wx.SpinCtrl(sb, min=0, max=4, initial=1, size=(70, -1))
         self.align_ch = wx.Choice(sb, choices=[lbl for _k, lbl in self.ALIGNS])
         self.next_ch = wx.Choice(sb, choices=[str(k) for k in self.kinds])
-        self.space_ch = wx.Choice(sb, choices=["Single", "Double"])
-        tip = ("Printed automatically {} every paragraph of this element, for example a colon after a character's "
-               "name or quotation marks around dialogue. It counts like typed characters (it takes room, wraps with the "
-               "text and never runs into the next column) and shares the element's bold / italic / underline and the "
-               "formatting of the character beside it. It is not part of the text you type.")
+        self.space_ch = wx.Choice(sb, choices=[S('UI_TEXT', 'single'), S('UI_TEXT', 'double')])
+        tip = (S('UI_TEXT', 'printed_automatically_every_paragraph_of_this_el'))
         self.pre_tc = wx.TextCtrl(sb, size=(110, -1))
         self.post_tc = wx.TextCtrl(sb, size=(110, -1))
         self.pre_tc.SetToolTip(tip.format("before"))
@@ -10066,18 +10055,18 @@ class FormatDialog(wx.Dialog):
         self.ul_cb = wx.CheckBox(sb, label=S('DIALOG_LABELS', 'underline'))
         form = wx.FlexGridSizer(0, 2, 6, 8)
         form.AddGrowableCol(1, 1)
-        for label, ctrl in (("Element", self.kind_ch),
-                            ("Shown in menus as", self.label_tc),
-                            ("Column (two-column / A/V)", self.col_ch),
-                            ("Behaves like (custom only)", self.role_ch),
-                            ("Left edge (inches from page edge)", self.col_sp),
-                            ("Width (inches)", self.width_sp),
-                            ("Blank lines before", self.before_sp),
+        for label, ctrl in ((S('UI_TEXT', 'element'), self.kind_ch),
+                            (S('UI_TEXT', 'shown_in_menus_as'), self.label_tc),
+                            (S('UI_TEXT', 'column_two_column_a_v'), self.col_ch),
+                            (S('UI_TEXT', 'behaves_like_custom_only'), self.role_ch),
+                            (S('UI_TEXT', 'left_edge_inches_from_page_edge'), self.col_sp),
+                            (S('UI_TEXT', 'width_inches'), self.width_sp),
+                            (S('UI_TEXT', 'blank_lines_before'), self.before_sp),
                             ("Alignment", self.align_ch),
-                            ("Line spacing", self.space_ch),
-                            ("Text added before it", self.pre_tc),
-                            ("Text added after it (e.g. a colon)", self.post_tc),
-                            ("Pressing Enter creates", self.next_ch)):
+                            (S('UI_TEXT', 'line_spacing'), self.space_ch),
+                            (S('UI_TEXT', 'text_added_before_it'), self.pre_tc),
+                            (S('UI_TEXT', 'text_added_after_it_e_g_a'), self.post_tc),
+                            (S('UI_TEXT', 'pressing_enter_creates'), self.next_ch)):
             form.Add(wx.StaticText(sb, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
             form.Add(ctrl, 0)
         bs.Add(form, 0, wx.EXPAND | wx.ALL, 8)
@@ -10091,7 +10080,7 @@ class FormatDialog(wx.Dialog):
         cbtn.Add(self.c_del, 0)
         bs.Add(cbtn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        tb = wx.StaticBoxSizer(wx.VERTICAL, fp, "Tab / Shift+Tab rotation")
+        tb = wx.StaticBoxSizer(wx.VERTICAL, fp, S('UI_TEXT', 'tab_shift_tab_rotation'))
         tsb = tb.GetStaticBox()
         tab_note = wx.StaticText(tsb, label=S('DIALOG_LABELS', 'tab_steps_down_this_list_and_shift_tab_steps'))
         tab_note.Wrap(self.FromDIP(480))
@@ -10121,7 +10110,7 @@ class FormatDialog(wx.Dialog):
         self.pv_bar.SetSizer(bar_sz)
         hint = wx.StaticText(self, label=S('DIALOG_LABELS', 'live_preview_of_the_whole_script_the'))
         hint.Wrap(self.FromDIP(520))
-        self.edit_ctrls = [self.name_tc, self.desc_tc, self.lines_sp, self.runin_cb, self.header_tc, self.footer_tc,
+        self.edit_ctrls = [self.name_tc, self.desc_tc, self.lines_sp, self.header_tc, self.footer_tc,
                            self.col_sp, self.width_sp, self.before_sp, self.align_ch, self.next_ch,
                            self.space_ch, self.caps_cb, self.bold_cb, self.italic_cb, self.ul_cb,
                            self.av_cb, self.flip_cb, self.twocol_cb, self.actbreak_cb, self.vt_tc, self.at_tc, self.label_tc, self.col_ch, self.role_ch,
@@ -10172,7 +10161,7 @@ class FormatDialog(wx.Dialog):
             c.Bind(wx.EVT_SPINCTRLDOUBLE, self._edited)
         for c in (self.align_ch, self.next_ch, self.space_ch, self.col_ch, self.role_ch):
             c.Bind(wx.EVT_CHOICE, self._edited)
-        for c in (self.caps_cb, self.bold_cb, self.italic_cb, self.ul_cb, self.runin_cb, self.inc_cb, self.av_cb, self.flip_cb):
+        for c in (self.caps_cb, self.bold_cb, self.italic_cb, self.ul_cb, self.inc_cb, self.av_cb, self.flip_cb):
             c.Bind(wx.EVT_CHECKBOX, self._edited)
         self.twocol_cb.Bind(wx.EVT_CHECKBOX, self._on_twocol)
         self.c_add.Bind(wx.EVT_BUTTON, self._on_add_custom)
@@ -10220,14 +10209,12 @@ class FormatDialog(wx.Dialog):
         self.fmt = sc.get_format(name)
         self.orig_name = name
         self.dirty = False
-        self._runin_manual = False
         f = self.fmt
         self._loading = True
         try:
             self.name_tc.SetValue(f["name"])
             self.desc_tc.SetValue(f["description"])
             self.lines_sp.SetValue(f["lines"])
-            self.runin_cb.SetValue(bool(f.get("runin")))
             self.header_tc.SetValue(f["meta"].get("header", ""))
             self.footer_tc.SetValue(f["meta"].get("footer", ""))
             self.av_cb.SetValue(bool(f.get("av")))
@@ -10253,7 +10240,7 @@ class FormatDialog(wx.Dialog):
         names = {c["name"] for c in f["custom"]}
         self.kinds = [k for k in sc.ELEMENTS if k != sc.IMAGE and (k in sc.BUILTIN_KINDS or k in names)]
         used = set(f["elements"])
-        shown = [self._lab(k) + ("" if k in used else "   (not used)") for k in self.kinds]
+        shown = [self._lab(k) + ("" if k in used else S('UI_TEXT', 'not_used')) for k in self.kinds]
         self._loading = True
         try:
             self.kind_ch.Set(shown)
@@ -10326,12 +10313,10 @@ class FormatDialog(wx.Dialog):
         if self._loading or self.fmt is None or self.fmt["builtin"]:
             return
         f, k = self.fmt, self.kind
-        if evt is not None and evt.GetEventObject() is self.runin_cb:
-            self._runin_manual = True
         f["name"] = self.name_tc.GetValue()
         f["description"] = self.desc_tc.GetValue()
         f["lines"] = self.lines_sp.GetValue()
-        f["runin"] = self.runin_cb.GetValue()
+        f["runin"] = True if (self.twocol_cb.GetValue() and not self.av_cb.GetValue()) else sc.suggest_runin(f["layout"])
         f["meta"] = {key: v for key, v in (("header", self.header_tc.GetValue()),
                                            ("footer", self.footer_tc.GetValue())) if v}
         col = int(round(self.col_sp.GetValue() * 10))
@@ -10364,9 +10349,7 @@ class FormatDialog(wx.Dialog):
                 self.width_sp.SetValue(width / 10.0)
             finally:
                 self._loading = False
-        if k in (sc.CHARACTER, sc.DIALOGUE) and not getattr(self, "_runin_manual", False):
-            f["runin"] = sc.suggest_runin(f["layout"])
-            self.runin_cb.SetValue(f["runin"])
+        f["runin"] = True if (self.twocol_cb.GetValue() and not self.av_cb.GetValue()) else sc.suggest_runin(f["layout"])
         caps = set(f["caps"])
         (caps.add if self.caps_cb.GetValue() else caps.discard)(k)
         f["caps"] = [e for e in sc.ELEMENTS if e in caps]
@@ -10510,8 +10493,8 @@ class FormatDialog(wx.Dialog):
         if f is None or f["builtin"]:
             return
         name = " ".join(wx.GetTextFromUser(
-            "Name of the new element type (for example: Voice-Over, Lower Third, Cue, Stage Business):",
-            "Add Custom Element", "", self).split())[:30]
+            S('UI_TEXT', 'name_of_the_new_element_type_for'),
+            S('UI_TEXT', 'add_custom_element'), "", self).split())[:30]
         if not name:
             return
         taken = {str(k).lower() for k in sc.BUILTIN_KINDS} | {c["name"].lower() for c in f["custom"]} \
@@ -10565,7 +10548,7 @@ class FormatDialog(wx.Dialog):
             if k not in known and k != sc.IMAGE:
                 if any(c["name"] == k and c["role"] == "speech" for c in f["custom"]) and sc.CHARACTER in used:
                     seq.append((sc.CHARACTER, "SAM"))
-                seq.append((k, "Sample " + (f["labels"].get(k) or k).lower() + " text."))
+                seq.append((k, S('UI_TEXT', 'sample') + (f["labels"].get(k) or k).lower() + " text."))
         return seq
 
     HL_BG = wx.Colour(255, 232, 140)
@@ -10574,26 +10557,29 @@ class FormatDialog(wx.Dialog):
     def _preview(self):
         marks = []
         kinds = {}
+        spans = {}
         try:
             f = self.fmt
             sc.apply_format(f)
             try:
                 seq = self._sample_for(f)
                 els = [sc.Element(k, t.upper() if k in sc.CAPS else t) for k, t in seq]
-                meta = {"runin": bool(f.get("runin"))}
+                meta = {"runin": bool(f.get("runin")) or bool(f.get("twocol") and not f.get("av"))}
                 try:
                     full = dict(meta, header=f["meta"].get("header", ""), footer=f["meta"].get("footer", ""))
-                    text = sc.to_text(els, full, self.kind, marks, kinds).rstrip()
+                    text = sc.to_text(els, full, self.kind, marks, kinds, spans).rstrip()
                 except Exception:
                     del marks[:]
                     kinds.clear()
-                    text = sc.to_text(els, meta, self.kind, marks, kinds).rstrip()
+                    spans.clear()
+                    text = sc.to_text(els, meta, self.kind, marks, kinds, spans).rstrip()
             finally:
                 sc.apply_meta_format(self.host.meta, remember=False)
         except Exception as ex:
-            text = f"(no preview: {ex})"
+            text = S('UI_TEXT', 'no_preview_ex', ex=ex)
             marks = []
             kinds = {}
+            spans = {}
         pv = self.preview
         fg, bg = pv.GetForegroundColour(), pv.GetBackgroundColour()
         if not fg.IsOk():
@@ -10612,27 +10598,31 @@ class FormatDialog(wx.Dialog):
             marked = set(marks)
             base_font = pv.GetFont()
             styles = (self.fmt or {}).get("style", {})
-            for ln in sorted(set(kinds) | marked):
+            for ln in sorted(set(kinds) | marked | set(spans)):
                 if ln >= nlines:
                     continue
                 n = pv.GetLineLength(ln)
                 if n <= 0:
                     continue
-                flags = styles.get(kinds.get(ln), 0)
-                if not flags and ln not in marked:
-                    continue
-                font = wx.Font(base_font)
-                if flags & sc.BOLD:
-                    font.SetWeight(wx.FONTWEIGHT_BOLD)
-                if flags & sc.ITALIC:
-                    font.SetStyle(wx.FONTSTYLE_ITALIC)
-                if flags & sc.UNDERLINE:
-                    font.SetUnderlined(True)
-                on = ln in marked
-                start = pv.XYToPosition(0, ln)
-                pv.SetStyle(start, start + n, wx.TextAttr(self.HL_FG if on else fg, self.HL_BG if on else bg, font))
-                if on and first is None:
-                    first = start
+                line_start = pv.XYToPosition(0, ln)
+                for s0, e0, kind, on in (spans.get(ln) or [(0, n, kinds.get(ln), ln in marked)]):
+                    e0 = min(e0, n)
+                    if e0 <= s0:
+                        continue
+                    flags = styles.get(kind, 0)
+                    if not flags and not on:
+                        continue
+                    font = wx.Font(base_font)
+                    if flags & sc.BOLD:
+                        font.SetWeight(wx.FONTWEIGHT_BOLD)
+                    if flags & sc.ITALIC:
+                        font.SetStyle(wx.FONTSTYLE_ITALIC)
+                    if flags & sc.UNDERLINE:
+                        font.SetUnderlined(True)
+                    pv.SetStyle(line_start + s0, line_start + e0,
+                                wx.TextAttr(self.HL_FG if on else fg, self.HL_BG if on else bg, font))
+                    if on and first is None:
+                        first = line_start + s0
             pv.SetInsertionPoint(0)
             pv.ShowPosition(first if first is not None else 0)
         finally:
@@ -10642,13 +10632,13 @@ class FormatDialog(wx.Dialog):
     def _update_banner(self, shown):
         f = self.fmt
         name = self._lab(self.kind)
-        verb = "Viewing" if (f and f["builtin"]) else "Editing"
+        verb = S('UI_TEXT', 'viewing') if (f and f["builtin"]) else S('UI_TEXT', 'editing')
         if shown:
-            msg = f"{verb}: {name}   (highlighted in the preview)"
+            msg = S('UI_TEXT', 'verb_name_highlighted_in_the_preview', verb=verb, name=name)
         elif f and self.kind not in f["elements"]:
-            msg = f"{verb}: {name}   (not offered in this script type, so it is not in the preview)"
+            msg = S('UI_TEXT', 'verb_name_not_offered_in_this_script', verb=verb, name=name)
         else:
-            msg = f"{verb}: {name}   (no sample of it in the preview)"
+            msg = S('UI_TEXT', 'verb_name_no_sample_of_it_in', verb=verb, name=name)
         self.pv_bar.SetBackgroundColour(self.HL_BG)
         self.pv_lbl.SetBackgroundColour(self.HL_BG)
         self.pv_lbl.SetForegroundColour(self.HL_FG)
@@ -10659,7 +10649,7 @@ class FormatDialog(wx.Dialog):
     def _on_new(self, evt):
         self._commit()
         base = self.fmt or sc.get_format(sc.DEFAULT_FORMAT)
-        name = wx.GetTextFromUser("Name for the new format:", "New Script Format",
+        name = wx.GetTextFromUser(S('UI_TEXT', 'name_for_the_new_format'), S('UI_TEXT', 'new_script_format'),
                                   sc.unique_format_name(base["name"] + " copy"), self)
         if not name.strip():
             return
@@ -10680,7 +10670,7 @@ class FormatDialog(wx.Dialog):
 
     def _on_import(self, evt):
         self._commit()
-        with wx.FileDialog(self, S('DIALOG_TITLES', 'import_script_format'), wildcard="Script format (*.json)|*.json|All files|*.*",
+        with wx.FileDialog(self, S('DIALOG_TITLES', 'import_script_format'), wildcard=S('UI_TEXT', 'script_format_json_json_all_files'),
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -10700,7 +10690,7 @@ class FormatDialog(wx.Dialog):
         if self.fmt is None:
             return
         with wx.FileDialog(self, S('DIALOG_TITLES', 'export_script_format'), defaultFile=re.sub(r"[^\w\- ]", "", self.fmt["name"]) + ".json",
-                           wildcard="Script format (*.json)|*.json",
+                           wildcard=S('UI_TEXT', 'script_format_json_json'),
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -10745,7 +10735,7 @@ class DocTab:
     def name(self, path):
         if path:
             return os.path.basename(path)
-        return "Untitled" if self.serial == 1 else "Untitled %d" % self.serial
+        return S('UI_TEXT', 'untitled') if self.serial == 1 else S('UI_TEXT', 'untitled_d') % self.serial
 
     def take(self, f):
         v = f.view
@@ -10933,9 +10923,9 @@ class DocTabBar(wx.Panel):
             act = i == f.doc_i
             path = f.path if act else f.docs[i].path
             mod = f.view.is_modified() if act else f.docs[i].modified
-            tip = (path or "Not saved yet") + "\n" + ("Unsaved changes" if mod else "All changes saved")
+            tip = (path or S('UI_TEXT', 'not_saved_yet')) + "\n" + (S('UI_TEXT', 'unsaved_changes') if mod else S('UI_TEXT', 'all_changes_saved'))
         elif hit and hit[0] == "new":
-            tip = "New script (Ctrl+N)"
+            tip = S('UI_TEXT', 'new_script_ctrl_n')
         self._set_tip(tip)
         if evt.LeftIsDown() and self._drag is not None:
             for j, r in enumerate(self._rects):
@@ -10981,10 +10971,10 @@ class DocTabBar(wx.Panel):
         i = hit[1]
         f = self.frame
         menu = wx.Menu()
-        items = (("Save", lambda: (f.switch_tab(i), f.on_save(None))),
-                 ("Save All", f.on_save_all),
-                 ("Close", lambda: f.close_tab(i)),
-                 ("Close Other Tabs", lambda: f.close_other_tabs(i)))
+        items = ((S('UI_TEXT', 'save_2'), lambda: (f.switch_tab(i), f.on_save(None))),
+                 (S('UI_TEXT', 'save_all'), f.on_save_all),
+                 (S('UI_TEXT', 'close'), lambda: f.close_tab(i)),
+                 (S('UI_TEXT', 'close_other_tabs'), lambda: f.close_other_tabs(i)))
         for label, fn in items:
             it = menu.Append(wx.ID_ANY, label)
             self.Bind(wx.EVT_MENU, lambda e, fn=fn: wx.CallAfter(fn), it)
@@ -11007,70 +10997,70 @@ TOOLBAR_DEFAULT = ["new", "open", "save", "|", "exp_pdf", "print", "|", "undo", 
 # (numbering, revisions) -> Tags & Reports -> File. Every tab stays within ~15 large buttons so it
 # fits a 1366 px laptop screen. A key may only appear once; keys missing from the catalog are skipped.
 RIBBON_PAGES = [
-    ("Home", [("Undo / Clipboard", ["undo", "redo", "cut", "copy", "paste"]),
-              ("Element", [TOOLBAR_CHOICE, "dual"]),
+    ("Home", [(S('UI_TEXT', 'undo_clipboard'), ["undo", "redo", "cut", "copy", "paste"]),
+              (S('UI_TEXT', 'element'), [TOOLBAR_CHOICE, "dual"]),
               ("Text", ["bold", "italic", "underline", "strike"]),
-              ("Color", ["text_color", "highlight"]),
-              ("Find", ["find", "replace", "find_kind"])]),
-    ("Structure", [("Scenes", ["scene_up", "scene_down", "scene_dup", "scene_del", "scene_select", "subscene_add"]),
-                   ("Index Cards", ["cards_show", "scene_syn", "cards_pdf"]),
-                   ("Boards", ["beat_board", "story_map"]),
-                   ("Write", ["name_gen"]),
+              (S('UI_TEXT', 'color'), ["text_color", "highlight"]),
+              (S('UI_TEXT', 'find_2'), ["find", "replace", "find_kind"])]),
+    (S('UI_TEXT', 'structure'), [("Scenes", ["scene_up", "scene_down", "scene_dup", "scene_del", "scene_select", "subscene_add"]),
+                   (S('UI_TEXT', 'index_cards'), ["cards_show", "scene_syn", "cards_pdf"]),
+                   (S('UI_TEXT', 'boards'), ["beat_board", "story_map"]),
+                   (S('UI_TEXT', 'write'), ["name_gen"]),
                    ("Go", ["goto"])]),
-    ("Review", [("Notes", ["note_edit", "note_prev", "note_next", "note_list", "note_del"]),
-                ("Proofing", ["spell_check", "format_assist"]),
-                ("Compare", ["merge_copy", "version_history"]),
-                ("Alternate Dialogue", ["alt_add", "alt_prev", "alt_next", "alt_manage"]),
-                ("Table Read", ["tr_start", "tr_begin", "tr_opts"])]),
-    ("Layout", [("Page", ["page_setup", "hdr_edit", "ftr_edit", "watermark"]),
-                ("Title Page", ["title_page", "title_setup", "image_insert"]),
+    (S('UI_TEXT', 'review'), [("Notes", ["note_edit", "note_prev", "note_next", "note_list", "note_del"]),
+                (S('UI_TEXT', 'proofing'), ["spell_check", "format_assist"]),
+                (S('UI_TEXT', 'compare'), ["merge_copy", "version_history"]),
+                (S('UI_TEXT', 'alternate_dialogue_2'), ["alt_add", "alt_prev", "alt_next", "alt_manage"]),
+                (S('UI_TEXT', 'table_read'), ["tr_start", "tr_begin", "tr_opts"])]),
+    (S('UI_TEXT', 'layout'), [("Page", ["page_setup", "hdr_edit", "ftr_edit", "watermark"]),
+                (S('UI_TEXT', 'title_page'), ["title_page", "title_setup", "image_insert"]),
                 ("Alignment", ["align:left", "align:center", "align:right", "align:justify"]),
-                ("Font / Breaks", ["script_font", "more_contd"])]),
-    ("View", [("Page View", ["view:normal", "view:page", "view:continuous", "view:side"]),
-              ("Show", ["navigator"]),
-              ("Zoom / Screen", ["zoom_in", "zoom_out", "fullscreen"])]),
-    ("Production", [("Numbering", ["lock_scenes", "lock_pages", "relock_pages"]),
-                    ("Omitted Scenes", ["omit_scene", "restore_all", "omit_thru"]),
-                    ("Revisions", ["revision", "rev_lock", "rev_color"]),
-                    ("Marks", ["rev_mark", "rev_unmark", "rev_clear"])]),
-    ("Tags & Reports", [("Tags", ["tag_mode", "tag_sel", "tag_untag", "tag_prev", "tag_next", "tag_show", "tag_mgr"]),
-                        ("Reports", ["rep:cast", "rep:sets", "rep:daynight", "rep:scenelist", "rep:stats",
+                (S('UI_TEXT', 'font_breaks'), ["script_font", "more_contd"])]),
+    (S('UI_TEXT', 'view'), [(S('UI_TEXT', 'page_view_3'), ["view:normal", "view:page", "view:continuous", "view:side"]),
+              (S('UI_TEXT', 'show'), ["navigator"]),
+              (S('UI_TEXT', 'zoom_screen'), ["zoom_in", "zoom_out", "fullscreen"])]),
+    ("Production", [(S('UI_TEXT', 'numbering'), ["lock_scenes", "lock_pages", "relock_pages"]),
+                    (S('UI_TEXT', 'omitted_scenes_2'), ["omit_scene", "restore_all", "omit_thru"]),
+                    (S('UI_TEXT', 'revisions'), ["revision", "rev_lock", "rev_color"]),
+                    (S('UI_TEXT', 'marks'), ["rev_mark", "rev_unmark", "rev_clear"])]),
+    (S('UI_TEXT', 'tags_reports'), [(S('UI_TEXT', 'tags_2'), ["tag_mode", "tag_sel", "tag_untag", "tag_prev", "tag_next", "tag_show", "tag_mgr"]),
+                        (S('UI_TEXT', 'reports'), ["rep:cast", "rep:sets", "rep:daynight", "rep:scenelist", "rep:stats",
                                      "rep:dialogue", "rep:revisions", "rep_export"])]),
-    ("File", [("File", ["new", "open", "save", "save_as", "save_all"]),
-              ("Export", ["exp_pdf", "print", "exp_fdx", "exp_fountain", "exp_docx"]),
-              ("Import", ["imp_fdx", "imp_fountain"]),
-              ("Security", ["protect"])]),
+    (S('UI_TEXT', 'file'), [(S('UI_TEXT', 'file'), ["new", "open", "save", "save_as", "save_all"]),
+              (S('UI_TEXT', 'export'), ["exp_pdf", "print", "exp_fdx", "exp_fountain", "exp_docx"]),
+              (S('UI_TEXT', 'import_2'), ["imp_fdx", "imp_fountain"]),
+              (S('UI_TEXT', 'security'), ["protect"])]),
 ]
 RIBBON_START_PAGE = "Home"
 # short on-button labels (tooltips keep the full catalog label)
 RIBBON_LABELS = {
-    "save_as": "Save As", "save_all": "Save All",
-    "exp_pdf": "PDF", "print": "Print", "exp_fdx": "Final Draft", "exp_fountain": "Fountain", "exp_docx": "Word",
-    "imp_fdx": "Final Draft", "imp_fountain": "Fountain / Text", "protect": "Password",
-    "replace": "Replace", "dual": "Dual Dialogue",
-    "align:left": "Left", "align:center": "Center", "align:right": "Right", "align:justify": "Justify",
-    "strike": "Strike", "scene_up": "Scene Up", "scene_down": "Scene Down", "scene_dup": "Duplicate",
-    "scene_del": "Delete Scene", "scene_select": "Select Scene", "subscene_add": "Sub-Scene",
-    "cards_show": "Index Cards", "scene_syn": "Synopsis", "cards_pdf": "Cards PDF", "goto": "Go To",
-    "note_edit": "New Note", "note_next": "Next", "note_prev": "Back", "note_list": "List", "note_del": "Delete",
-    "spell_check": "Spelling", "merge_copy": "Compare / Merge",
-    "format_assist": "Format Assistant", "find_kind": "Find in Type", "version_history": "Versions",
-    "beat_board": "Story Wall", "story_map": "Act Map", "name_gen": "Names",
-    "alt_manage": "Manage Takes", "alt_add": "Add Take", "alt_next": "Next Take", "alt_prev": "Previous Take",
-    "rep:dialogue": "Dialogue", "rep:revisions": "Revisions",
-    "page_setup": "Page Setup", "hdr_edit": "Header", "ftr_edit": "Footer", "watermark": "Watermark",
-    "title_setup": "Title Setup", "image_insert": "Insert Image", "script_font": "Script Font",
-    "more_contd": "More / Cont'd",
-    "zoom_in": "Zoom In", "zoom_out": "Zoom Out", "fullscreen": "Full Screen", "navigator": "Navigator",
-    "revision": "Revision Mode", "title_page": "Title Page", "rep:stats": "Stats",
-    "rev_lock": "Lock and Next", "rev_color": "Color", "rev_mark": "Mark", "rev_unmark": "Unmark",
-    "rev_clear": "Clear All", "lock_scenes": "Lock Scenes", "lock_pages": "Lock Pages",
-    "relock_pages": "Re-lock Pages", "omit_scene": "Omit / Restore", "restore_all": "Restore All",
-    "omit_thru": "THRU", "tag_mode": "Tag Mode", "tag_sel": "Tag", "tag_untag": "Untag",
-    "tag_prev": "Prev Tag", "tag_next": "Next Tag", "tag_show": "Show Tags", "tag_mgr": "Manager",
-    "rep:cast": "Cast", "rep:sets": "Sets", "rep:daynight": "Day / Night", "rep:scenelist": "Scene List",
-    "rep_export": "Export PDF", "tr_start": "Start / Stop", "tr_begin": "From Start", "tr_opts": "Options",
-    "view:normal": "Normal", "view:page": "Page", "view:continuous": "Continuous", "view:side": "Side by Side",
+    "save_as": S('UI_TEXT', 'save_as'), "save_all": S('UI_TEXT', 'save_all'),
+    "exp_pdf": "PDF", "print": S('UI_TEXT', 'print'), "exp_fdx": S('UI_TEXT', 'final_draft'), "exp_fountain": S('UI_TEXT', 'fountain'), "exp_docx": S('UI_TEXT', 'word'),
+    "imp_fdx": S('UI_TEXT', 'final_draft'), "imp_fountain": S('UI_TEXT', 'fountain_text'), "protect": S('UI_TEXT', 'password'),
+    "replace": S('UI_TEXT', 'replace'), "dual": S('UI_TEXT', 'dual_dialogue'),
+    "align:left": S('UI_TEXT', 'left'), "align:center": S('UI_TEXT', 'center'), "align:right": S('UI_TEXT', 'right'), "align:justify": S('UI_TEXT', 'justify'),
+    "strike": S('UI_TEXT', 'strike'), "scene_up": S('UI_TEXT', 'scene_up'), "scene_down": S('UI_TEXT', 'scene_down'), "scene_dup": S('UI_TEXT', 'duplicate'),
+    "scene_del": S('UI_TEXT', 'delete_scene'), "scene_select": S('UI_TEXT', 'select_scene'), "subscene_add": "Sub-Scene",
+    "cards_show": S('UI_TEXT', 'index_cards'), "scene_syn": S('UI_TEXT', 'synopsis'), "cards_pdf": S('UI_TEXT', 'cards_pdf'), "goto": "Go To",
+    "note_edit": S('UI_TEXT', 'new_note'), "note_next": S('UI_TEXT', 'next'), "note_prev": S('UI_TEXT', 'back'), "note_list": S('UI_TEXT', 'list'), "note_del": S('UI_TEXT', 'delete'),
+    "spell_check": "Spelling", "merge_copy": S('UI_TEXT', 'compare_merge'),
+    "format_assist": S('UI_TEXT', 'format_assistant'), "find_kind": S('UI_TEXT', 'find_in_type'), "version_history": S('UI_TEXT', 'versions'),
+    "beat_board": S('UI_TEXT', 'story_wall'), "story_map": S('UI_TEXT', 'act_map'), "name_gen": S('UI_TEXT', 'names'),
+    "alt_manage": S('UI_TEXT', 'manage_takes'), "alt_add": S('UI_TEXT', 'add_take'), "alt_next": S('UI_TEXT', 'next_take'), "alt_prev": S('UI_TEXT', 'previous_take'),
+    "rep:dialogue": "Dialogue", "rep:revisions": S('UI_TEXT', 'revisions'),
+    "page_setup": S('UI_TEXT', 'page_setup'), "hdr_edit": S('UI_TEXT', 'header'), "ftr_edit": S('UI_TEXT', 'footer'), "watermark": S('UI_TEXT', 'watermark'),
+    "title_setup": S('UI_TEXT', 'title_setup'), "image_insert": S('UI_TEXT', 'insert_image'), "script_font": S('UI_TEXT', 'script_font'),
+    "more_contd": S('UI_TEXT', 'more_cont_d'),
+    "zoom_in": S('UI_TEXT', 'zoom_in'), "zoom_out": S('UI_TEXT', 'zoom_out'), "fullscreen": S('UI_TEXT', 'full_screen'), "navigator": S('UI_TEXT', 'navigator'),
+    "revision": S('UI_TEXT', 'revision_mode'), "title_page": S('UI_TEXT', 'title_page'), "rep:stats": S('UI_TEXT', 'stats'),
+    "rev_lock": S('UI_TEXT', 'lock_and_next'), "rev_color": S('UI_TEXT', 'color'), "rev_mark": S('UI_TEXT', 'mark'), "rev_unmark": S('UI_TEXT', 'unmark'),
+    "rev_clear": S('UI_TEXT', 'clear_all'), "lock_scenes": S('UI_TEXT', 'lock_scenes'), "lock_pages": S('UI_TEXT', 'lock_pages'),
+    "relock_pages": S('UI_TEXT', 're_lock_pages'), "omit_scene": S('UI_TEXT', 'omit_restore'), "restore_all": S('UI_TEXT', 'restore_all'),
+    "omit_thru": "THRU", "tag_mode": S('UI_TEXT', 'tag_mode'), "tag_sel": S('UI_TEXT', 'tag'), "tag_untag": S('UI_TEXT', 'untag'),
+    "tag_prev": S('UI_TEXT', 'prev_tag'), "tag_next": S('UI_TEXT', 'next_tag'), "tag_show": S('UI_TEXT', 'show_tags'), "tag_mgr": S('UI_TEXT', 'manager'),
+    "rep:cast": S('UI_TEXT', 'cast'), "rep:sets": S('UI_TEXT', 'sets'), "rep:daynight": S('UI_TEXT', 'day_night'), "rep:scenelist": S('UI_TEXT', 'scene_list'),
+    "rep_export": S('UI_TEXT', 'export_pdf'), "tr_start": S('UI_TEXT', 'start_stop'), "tr_begin": S('UI_TEXT', 'from_start'), "tr_opts": S('UI_TEXT', 'options'),
+    "view:normal": S('UI_TEXT', 'normal'), "view:page": "Page", "view:continuous": S('UI_TEXT', 'continuous'), "view:side": S('UI_TEXT', 'side_by_side'),
 }
 RIBBON_LARGE, RIBBON_SMALL = 30, 16     # logical px; icon() rescales + handles HiDPI on every platform
 RIBBON_EXTRA_H = 6                      # extra logical px added to the ribbon's height (raise/lower to taste)
@@ -11359,13 +11349,13 @@ if RB is not None:
                 pass
 
         def GetToolRect(self, wid):
-            raise AttributeError("ribbon buttons have no rect; menus pop up at the mouse")
+            raise AttributeError(S('UI_TEXT', 'ribbon_buttons_have_no_rect_menus_pop'))
 
 
 class ToolbarCustomizeDialog(wx.Dialog):
 
-    def __init__(self, parent, catalog, layout, default=None, title="Customize Toolbar",
-                 avail_label="Available buttons:", cur_label="On the toolbar (left to right):"):
+    def __init__(self, parent, catalog, layout, default=None, title=S('UI_TEXT', 'customize_toolbar'),
+                 avail_label=S('UI_TEXT', 'available_buttons'), cur_label=S('UI_TEXT', 'on_the_toolbar_left_to_right')):
         super().__init__(parent, title=title, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.default = list(default) if default is not None else list(TOOLBAR_DEFAULT)
         self.cat = catalog
@@ -11412,7 +11402,7 @@ class ToolbarCustomizeDialog(wx.Dialog):
         self.CenterOnParent()
 
     def _name(self, k):
-        return "-------- Separator --------" if k == TOOLBAR_SEP else self.cat[k][0]
+        return S('UI_TEXT', 'separator') if k == TOOLBAR_SEP else self.cat[k][0]
 
     def _free(self):
         return [TOOLBAR_SEP] + [k for k in self.cat if k not in self.layout]
@@ -11494,9 +11484,9 @@ class ElementBar(wx.Panel):
             self._parts.append(b)
         # scroll buttons, only shown when the bar doesn't fit
         if vertical:
-            lp, ln, tp, tn = "\u25b2", "\u25bc", "Scroll up", "Scroll down"
+            lp, ln, tp, tn = "\u25b2", "\u25bc", S('UI_TEXT', 'scroll_up'), S('UI_TEXT', 'scroll_down')
         else:
-            lp, ln, tp, tn = "\u25c0", "\u25b6", "Scroll left", "Scroll right"
+            lp, ln, tp, tn = "\u25c0", "\u25b6", S('UI_TEXT', 'scroll_left'), S('UI_TEXT', 'scroll_right')
         self._prev = wx.Button(self, label=lp, style=wx.BU_EXACTFIT)
         self._next = wx.Button(self, label=ln, style=wx.BU_EXACTFIT)
         self._prev.SetToolTip(tp)
@@ -12319,7 +12309,7 @@ class MainFrame(wx.Frame):
         except Exception:
             pass
         self.config = wx.Config("Kinowright")
-        self.suggest_on = self.config.ReadBool("Suggest", True)
+        self.suggest_on = self.config.ReadBool(S('UI_TEXT', 'suggest'), True)
         self.suggest_names = self.config.ReadBool("SuggestNames", True)
         load_suggest_lists(self.config)
         self.autosave_on = self.config.ReadBool("AutosaveOn", False)
@@ -12329,7 +12319,7 @@ class MainFrame(wx.Frame):
         self._load_layout_prefs()
         vm0 = self.config.Read("ViewMode", DEFAULT_VIEW_MODE)
         self.view_mode_pref = vm0 if vm0 in VIEW_MODE_KEYS else DEFAULT_VIEW_MODE
-        self.typewriter_pref = self.config.ReadBool("Typewriter", False)
+        self.typewriter_pref = self.config.ReadBool(S('UI_TEXT', 'typewriter'), False)
         self.zoom_fit_pref = self.config.ReadBool("ZoomFit", False)
         self.speller = SpellChecker(self.config)
         self.spell_on = self.config.ReadBool("SpellCheck", True) and self.speller.available
@@ -12398,10 +12388,10 @@ class MainFrame(wx.Frame):
         outline_sz = wx.BoxSizer(wx.VERTICAL)
         outline_sz.Add(self.nav_outline, 1, wx.EXPAND)
         outline_pnl.SetSizer(outline_sz)
-        self.nav_tabs.AddPage(outline_pnl, "Outline")
+        self.nav_tabs.AddPage(outline_pnl, S('UI_TEXT', 'outline'))
         self.nav, _p = tab("Scenes")
-        self.nav_chars, _p = tab("Chars")
-        self.nav_locs, _p = tab("Places")
+        self.nav_chars, _p = tab(S('UI_TEXT', 'chars'))
+        self.nav_locs, _p = tab(S('UI_TEXT', 'places'))
         self.nav_notes, _p = tab("Notes")
         self.cards_btn = wx.Button(outline_pnl, label=S('DIALOG_LABELS', 'index_cards'))
         outline_pnl.GetSizer().Add(self.cards_btn, 0, wx.EXPAND | wx.ALL, 4)
@@ -12433,10 +12423,10 @@ class MainFrame(wx.Frame):
         self.view._update_virtual_size()
         self.title_view = TitlePageView(self.stage, self)
         self.title_view.Hide()
-        self.ruler_on = self.config.ReadBool("Ruler", True)
+        self.ruler_on = self.config.ReadBool(S('UI_TEXT', 'ruler'), True)
         self.ruler = RulerBar(self.stage, self)
         self.ruler.Show(self.ruler_on)
-        self.timeline_on = self.config.ReadBool("Timeline", True)
+        self.timeline_on = self.config.ReadBool(S('UI_TEXT', 'timeline'), True)
         self.timeline = TimelineBar(self.stage, self)
         self.timeline.Show(self.timeline_on)
         ss = wx.BoxSizer(wx.VERTICAL)
@@ -12672,160 +12662,159 @@ class MainFrame(wx.Frame):
             return it
 
         m = wx.Menu()
-        mi(m, "new", "&New", self.on_new, "Ctrl+N", "new", "Start a new script")
-        sub(m, self.template_menu, "New from &Template")
-        mi(m, "open", "&Open...", self.on_open, "Ctrl+O", "open", "Open a script")
-        mi(m, "start_screen", "Start Screen...", lambda e: self.show_start_screen(),
-           help="Start a new script, open one, or pick a recent script")
+        mi(m, "new", S('UI_TEXT', 'new'), self.on_new, "Ctrl+N", "new", S('UI_TEXT', 'start_a_new_script'))
+        sub(m, self.template_menu, S('UI_TEXT', 'new_from_template'))
+        mi(m, "open", S('UI_TEXT', 'open'), self.on_open, "Ctrl+O", "open", S('UI_TEXT', 'open_a_script'))
+        mi(m, "start_screen", S('UI_TEXT', 'start_screen'), lambda e: self.show_start_screen(),
+           help=S('UI_TEXT', 'start_a_new_script_open_one_or'))
         recent = wx.Menu()
         self.history.UseMenu(recent)
         self.history.AddFilesToMenu()
         m.AppendSubMenu(recent, T("Open &Recent"))
         m.AppendSeparator()
-        mi(m, "save", "&Save", self.on_save, "Ctrl+S", "save")
-        mi(m, "save_as", "Save &As...", self.on_save_as, "Ctrl+Shift+S", "save_as")
-        mi(m, "save_all", "Save A&ll", self.on_save_all, "Ctrl+Alt+S", "autosave",
-           "Save every open script that has unsaved changes")
-        mi(m, "version_history", "Version &History...", self.on_version_history, "", "autosave",
-           help="Go back to an earlier version of this script, or bring back just some of its changes")
-        mi(m, "save_version", "Save a &Version...", self.on_save_version,
-           help="Keep a named snapshot of the script as it is now")
-        mi(m, "save_template", "Save as Te&mplate...", self.on_save_template,
-           help="Keep this script's format, page setup and text as a template for new scripts")
+        mi(m, "save", S('UI_TEXT', 'save'), self.on_save, "Ctrl+S", "save")
+        mi(m, "save_as", S('UI_TEXT', 'save_as_2'), self.on_save_as, "Ctrl+Shift+S", "save_as")
+        mi(m, "save_all", S('UI_TEXT', 'save_all_2'), self.on_save_all, "Ctrl+Alt+S", "autosave",
+           S('UI_TEXT', 'save_every_open_script_that_has_unsaved'))
+        mi(m, "version_history", S('UI_TEXT', 'version_history'), self.on_version_history, "", "autosave",
+           help=S('UI_TEXT', 'go_back_to_an_earlier_version_of'))
+        mi(m, "save_version", S('UI_TEXT', 'save_a_version'), self.on_save_version,
+           help=S('UI_TEXT', 'keep_a_named_snapshot_of_the_script'))
+        mi(m, "save_template", S('UI_TEXT', 'save_as_template'), self.on_save_template,
+           help=S('UI_TEXT', 'keep_this_script_s_format_page_setup'))
         m.AppendSeparator()
-        mi(m, "close_tab", "&Close Tab", lambda e: self.close_tab(self.doc_i), "Ctrl+W", "close_tab", help="Close this script (the others stay open)")
-        mi(m, "new_tab", "New Tab", self.on_new, icon_key="new_tab", help="Start a new script in a new tab")
-        mi(m, "prev_tab", "Previous Tab", lambda e: self.next_tab(-1), "Ctrl+Shift+Tab", "prev_tab")
-        mi(m, "next_tab", "Next Tab", lambda e: self.next_tab(1), "Ctrl+Tab", "next_tab")
+        mi(m, "close_tab", S('UI_TEXT', 'close_tab'), lambda e: self.close_tab(self.doc_i), "Ctrl+W", "close_tab", help=S('UI_TEXT', 'close_this_script_the_others_stay_open'))
+        mi(m, "new_tab", S('UI_TEXT', 'new_tab'), self.on_new, icon_key="new_tab", help=S('UI_TEXT', 'start_a_new_script_in_a_new'))
+        mi(m, "prev_tab", S('UI_TEXT', 'previous_tab'), lambda e: self.next_tab(-1), "Ctrl+Shift+Tab", "prev_tab")
+        mi(m, "next_tab", S('UI_TEXT', 'next_tab'), lambda e: self.next_tab(1), "Ctrl+Tab", "next_tab")
         m.AppendSeparator()
         imp = wx.Menu()
-        mi(imp, "imp_fdx", "Final Draft (.fdx)...", lambda e: self.import_file("fdx"), icon_key="finaldraft")
-        mi(imp, "imp_fountain", "Fountain / plain text...", lambda e: self.import_file("fountain"), icon_key="fountain")
+        mi(imp, "imp_fdx", S('UI_TEXT', 'final_draft_fdx'), lambda e: self.import_file("fdx"), icon_key="finaldraft")
+        mi(imp, "imp_fountain", S('UI_TEXT', 'fountain_plain_text'), lambda e: self.import_file("fountain"), icon_key="fountain")
         for key, label, which, hlp in (
-                ("imp_celtx", "Celtx (.celtx)...", "celtx", "Import a Celtx script (its styles become element types)"),
-                ("imp_highland", "Highland (.highland)...", "highland", "Import a Highland script"),
-                ("imp_html", "HTML (.html)...", "html", "Import an HTML script (Celtx, Fade In, Final Draft or Kinowright HTML)"),
-                ("imp_docx", "Word (.docx)...", "docx", "Import a Word script: styles, indents, tabs, tables and page breaks"),
-                ("imp_odt", "OpenDocument (.odt)...", "odt", "Import a LibreOffice / OpenOffice script: styles, indents, tables and page breaks"),
-                ("imp_rtf", "Rich Text (.rtf)...", "rtf", "Import an RTF script"),
-                ("imp_pdf", "Screenplay PDF (.pdf)...", "pdf", "Import a screenplay PDF that has a text layer (element types come from the indents)"),
-                ("imp_scriv", "Scrivener (.scriv)...", "scriv", "Import the Draft folder of a Scrivener project"),
+                ("imp_celtx", S('UI_TEXT', 'celtx_celtx'), "celtx", S('UI_TEXT', 'import_a_celtx_script_its_styles_become')),
+                ("imp_highland", S('UI_TEXT', 'highland_highland'), "highland", S('UI_TEXT', 'import_a_highland_script')),
+                ("imp_html", S('UI_TEXT', 'html_html'), "html", S('UI_TEXT', 'import_an_html_script_celtx_fade_in')),
+                ("imp_docx", S('UI_TEXT', 'word_docx'), "docx", S('UI_TEXT', 'import_a_word_script_styles_indents_tabs')),
+                ("imp_odt", "OpenDocument (.odt)...", "odt", S('UI_TEXT', 'import_a_libreoffice_openoffice_script_styles_in')),
+                ("imp_rtf", S('UI_TEXT', 'rich_text_rtf'), "rtf", S('UI_TEXT', 'import_an_rtf_script')),
+                ("imp_pdf", S('UI_TEXT', 'screenplay_pdf_pdf'), "pdf", S('UI_TEXT', 'import_a_screenplay_pdf_that_has_a')),
+                ("imp_scriv", S('UI_TEXT', 'scrivener_scriv'), "scriv", S('UI_TEXT', 'import_the_draft_folder_of_a_scrivener')),
                 ("imp_sbx", "StudioBinder (.sbx)...", "sbx", "Import a StudioBinder .sbx file"),
-                ("imp_fadein", "Fade In (.fadein)...", "fadein", "Import a Fade In script")):
+                ("imp_fadein", S('UI_TEXT', 'fade_in_fadein'), "fadein", S('UI_TEXT', 'import_a_fade_in_script'))):
             mi(imp, key, label, (lambda e, w=which: self.import_file(w)), icon_key=key, help=hlp)
-        sub(m, imp, "&Import", "import")
+        sub(m, imp, S('UI_TEXT', 'import'), "import")
         exp = wx.Menu()
         mi(exp, "exp_pdf", "PDF...", self.on_export_pdf, "Ctrl+E", "pdf")
-        mi(exp, "exp_fdx", "Final Draft (.fdx)...", lambda e: self.export_as("Final Draft", ".fdx", lambda: sc.to_fdx(self.get_elements(), self.meta)), icon_key="finaldraft")
-        mi(exp, "exp_fountain", "Fountain (.fountain)...", lambda e: self.export_as("Fountain", ".fountain", lambda: sc.to_fountain(self.get_elements(), self.meta)), icon_key="fountain")
+        mi(exp, "exp_fdx", S('UI_TEXT', 'final_draft_fdx'), lambda e: self.export_as(S('UI_TEXT', 'final_draft'), ".fdx", lambda: sc.to_fdx(self.get_elements(), self.meta)), icon_key="finaldraft")
+        mi(exp, "exp_fountain", S('UI_TEXT', 'fountain_fountain'), lambda e: self.export_as(S('UI_TEXT', 'fountain'), ".fountain", lambda: sc.to_fountain(self.get_elements(), self.meta)), icon_key="fountain")
         mi(exp, "exp_html", "HTML...", lambda e: self.export_as("HTML", ".html", lambda: sc.to_html(self.get_elements(), self.meta)), icon_key="html")
-        mi(exp, "exp_txt", "Plain text...", lambda e: self.export_as("Text", ".txt", lambda: sc.to_text(self.get_elements(), self.meta)), icon_key="plaintext")
-        mi(exp, "exp_avid", "Avid Script-Based Editing (.txt)...",
-           lambda e: self.export_as("Avid Script-Based Editing", ".txt", lambda: sx.to_avid_txt(self.get_elements(), self.meta), suffix=" (Avid)"),
-           icon_key="exp_avid", help="Plain Courier text without page headers or page breaks, for Avid Script-Based Editing")
-        mi(exp, "exp_epub", "Ebook (.epub)...",
-           lambda e: self.export_as("Ebook", ".epub", lambda: sx.to_epub(self.get_elements(), self.meta)),
-           icon_key="exp_epub", help="An EPUB 3 ebook with a title page and a contents list of scenes")
-        mi(exp, "exp_docx", "Word (.docx)...",
-           lambda e: self.export_as("Word", ".docx", lambda: sx.to_docx(self.get_elements(), self.meta)),
-           icon_key="exp_docx", help="A Word document with one paragraph style per element type and the page's margins")
-        mi(exp, "exp_rtf", "Rich Text (.rtf)...",
-           lambda e: self.export_as("Rich Text", ".rtf", lambda: sx.to_rtf(self.get_elements(), self.meta)),
+        mi(exp, "exp_txt", S('UI_TEXT', 'plain_text'), lambda e: self.export_as("Text", ".txt", lambda: sc.to_text(self.get_elements(), self.meta)), icon_key="plaintext")
+        mi(exp, "exp_avid", S('UI_TEXT', 'avid_script_based_editing_txt'),
+           lambda e: self.export_as(S('UI_TEXT', 'avid_script_based_editing'), ".txt", lambda: sx.to_avid_txt(self.get_elements(), self.meta), suffix=" (Avid)"),
+           icon_key="exp_avid", help=S('UI_TEXT', 'plain_courier_text_without_page_headers_or'))
+        mi(exp, "exp_epub", S('UI_TEXT', 'ebook_epub'),
+           lambda e: self.export_as(S('UI_TEXT', 'ebook'), ".epub", lambda: sx.to_epub(self.get_elements(), self.meta)),
+           icon_key="exp_epub", help=S('UI_TEXT', 'an_epub_3_ebook_with_a_title'))
+        mi(exp, "exp_docx", S('UI_TEXT', 'word_docx'),
+           lambda e: self.export_as(S('UI_TEXT', 'word'), ".docx", lambda: sx.to_docx(self.get_elements(), self.meta)),
+           icon_key="exp_docx", help=S('UI_TEXT', 'a_word_document_with_one_paragraph_style'))
+        mi(exp, "exp_rtf", S('UI_TEXT', 'rich_text_rtf'),
+           lambda e: self.export_as(S('UI_TEXT', 'rich_text'), ".rtf", lambda: sx.to_rtf(self.get_elements(), self.meta)),
            icon_key="exp_rtf")
-        mi(exp, "exp_scriv", "Scrivener (Import and Split) (.rtf)...",
-           lambda e: self.export_as("Scrivener (Import and Split)", ".rtf", lambda: sx.to_scriv_rtf(self.get_elements(), self.meta),
+        mi(exp, "exp_scriv", S('UI_TEXT', 'scrivener_import_and_split_rtf'),
+           lambda e: self.export_as(S('UI_TEXT', 'scrivener_import_and_split'), ".rtf", lambda: sx.to_scriv_rtf(self.get_elements(), self.meta),
                                     suffix=" (Scrivener)",
-                                    note="In Scrivener choose File > Import > Import and Split... and enter ### as the separator."),
-           icon_key="exp_scriv", help="An RTF with a ### line before every scene after the first, for Scrivener's Import and Split")
+                                    note=S('UI_TEXT', 'in_scrivener_choose_file_import_import_and')),
+           icon_key="exp_scriv", help=S('UI_TEXT', 'an_rtf_with_a_line_before_every'))
         mi(exp, "exp_sbx", "StudioBinder (.sbx)...",
            lambda e: self.export_as("StudioBinder", ".sbx", lambda: sx.to_sbx(self.get_elements(), self.meta),
-                                    note="StudioBinder does not publish the .sbx layout, so this file holds the script's text, element types "
-                                         "and styles in a plain structure.\nIf StudioBinder will not take it, export Final Draft (.fdx) instead."),
+                                    note=S('UI_TEXT', 'studiobinder_does_not_publish_the_sbx_layout')),
            icon_key="exp_sbx")
-        mi(exp, "exp_sched", "Open Scheduling Format (.xml)...",
-           lambda e: self.export_as("Open Scheduling Format", ".xml", lambda: sx.to_open_scheduling_xml(self.get_elements(), self.meta),
+        mi(exp, "exp_sched", S('UI_TEXT', 'open_scheduling_format_xml'),
+           lambda e: self.export_as(S('UI_TEXT', 'open_scheduling_format'), ".xml", lambda: sx.to_open_scheduling_xml(self.get_elements(), self.meta),
                                     suffix=" (schedule)",
                                     note="The scene list is written with each scene's number, INT/EXT, location, time of day, length in "
                                          "eighths, characters and description. Cast, props and other elements are not guessed."),
-           icon_key="exp_sched", help="Scene breakdown for scheduling programs")
-        mi(exp, "exp_fadein", "Fade In (.fadein)...",
-           lambda e: self.export_as("Fade In", ".fadein", lambda: sx.to_fadein(self.get_elements(), self.meta)),
+           icon_key="exp_sched", help=S('UI_TEXT', 'scene_breakdown_for_scheduling_programs'))
+        mi(exp, "exp_fadein", S('UI_TEXT', 'fade_in_fadein'),
+           lambda e: self.export_as(S('UI_TEXT', 'fade_in_2'), ".fadein", lambda: sx.to_fadein(self.get_elements(), self.meta)),
            icon_key="exp_fadein")
         sub(m, exp, "E&xport", "export")
         shr = wx.Menu()
         for key, label, kind, icn, hlp in (
-                ("share_pdf", "Email as &PDF...", "pdf", "pdf", "Make a PDF and start an email with it ready to attach"),
-                ("share_docx", "Email as &Word (.docx)...", "docx", "exp_docx", "Make a Word file and start an email with it ready to attach"),
-                ("share_fdx", "Email as &Final Draft (.fdx)...", "fdx", "finaldraft", "Make a Final Draft file and start an email with it ready to attach"),
-                ("share_fountain", "Email as F&ountain (.fountain)...", "fountain", "fountain", "Make a Fountain file and start an email with it ready to attach"),
-                ("share_kwx", "Email as &Kinowright Script (.kwx)...", "kwx", "share_kwx", "Send the editable Kinowright file so a collaborator can keep writing")):
+                ("share_pdf", S('UI_TEXT', 'email_as_pdf'), "pdf", "pdf", S('UI_TEXT', 'make_a_pdf_and_start_an_email')),
+                ("share_docx", S('UI_TEXT', 'email_as_word_docx'), "docx", "exp_docx", S('UI_TEXT', 'make_a_word_file_and_start_an')),
+                ("share_fdx", S('UI_TEXT', 'email_as_final_draft_fdx'), "fdx", "finaldraft", S('UI_TEXT', 'make_a_final_draft_file_and_start')),
+                ("share_fountain", S('UI_TEXT', 'email_as_fountain_fountain'), "fountain", "fountain", S('UI_TEXT', 'make_a_fountain_file_and_start_an')),
+                ("share_kwx", S('UI_TEXT', 'email_as_kinowright_script_kwx'), "kwx", "share_kwx", S('UI_TEXT', 'send_the_editable_kinowright_file_so_a'))):
             mi(shr, key, label, (lambda e, k=kind: self.share_script(k)), icon_key=icn, help=hlp)
         shr.AppendSeparator()
-        mi(shr, "share_copy_text", "&Copy Script as Text", self.on_copy_script_text, icon_key="copy_text",
-           help="Copy the whole script as plain text so you can paste it into an email or message")
-        mi(shr, "share_show_folder", "Show Script File in &Folder", self.on_show_in_folder, icon_key="show_folder",
-           help="Open the folder that holds this script's file so you can drag it into an email")
+        mi(shr, "share_copy_text", S('UI_TEXT', 'copy_script_as_text'), self.on_copy_script_text, icon_key="copy_text",
+           help=S('UI_TEXT', 'copy_the_whole_script_as_plain_text'))
+        mi(shr, "share_show_folder", S('UI_TEXT', 'show_script_file_in_folder'), self.on_show_in_folder, icon_key="show_folder",
+           help=S('UI_TEXT', 'open_the_folder_that_holds_this_script'))
         sub(m, shr, "S&hare", "share")
-        mi(m, "merge_copy", "Compare / &Merge with Another Copy...", self.on_compare_merge, "", "compare",
-           help="Compare this script with a collaborator's copy and bring in the changes you choose")
-        mi(m, "export_ro", "Export as &Read-Only KWX...", self.on_export_readonly, "", "export_ro",
-           "Make a locked script that others can read but not change, with only the permissions you choose")
-        mi(m, "print", "&Print / Preview...", self.on_print, "Ctrl+P", "print", "Open a PDF in your viewer to print")
+        mi(m, "merge_copy", S('UI_TEXT', 'compare_merge_with_another_copy'), self.on_compare_merge, "", "compare",
+           help=S('UI_TEXT', 'compare_this_script_with_a_collaborator_s'))
+        mi(m, "export_ro", S('UI_TEXT', 'export_as_read_only_kwx'), self.on_export_readonly, "", "export_ro",
+           S('UI_TEXT', 'make_a_locked_script_that_others_can'))
+        mi(m, "print", S('UI_TEXT', 'print_preview'), self.on_print, "Ctrl+P", "print", S('UI_TEXT', 'open_a_pdf_in_your_viewer_to'))
         m.AppendSeparator()
-        mi(m, "pdf_props", "PDF &Properties...", self.on_pdf_props, "", "pdf")
-        mi(m, "protect", "Password Pro&tect Script...", self.on_protect_file, "", "protect",
-           "Encrypt this script file with a password when it is saved")
+        mi(m, "pdf_props", S('UI_TEXT', 'pdf_properties'), self.on_pdf_props, "", "pdf")
+        mi(m, "protect", S('UI_TEXT', 'password_protect_script'), self.on_protect_file, "", "protect",
+           S('UI_TEXT', 'encrypt_this_script_file_with_a_password'))
         m.AppendSeparator()
         mi(m, "exit", "E&xit", lambda e: self.Close(), "Ctrl+Q", "exit", wid=wx.ID_EXIT)
         mb.Append(m, T("&File"))
 
         m = wx.Menu()
-        mi(m, "undo", "&Undo", lambda e: self.do_undo(), "Ctrl+Z", "undo")
-        mi(m, "redo", "&Redo", lambda e: self.do_redo(), "Ctrl+Y", "redo")
+        mi(m, "undo", S('UI_TEXT', 'undo_2'), lambda e: self.do_undo(), "Ctrl+Z", "undo")
+        mi(m, "redo", S('UI_TEXT', 'redo_2'), lambda e: self.do_redo(), "Ctrl+Y", "redo")
         m.AppendSeparator()
         mi(m, "cut", "Cu&t", lambda e: self.cur.cut(), "Ctrl+X", "cut")
-        mi(m, "copy", "&Copy", lambda e: self.cur.copy(), "Ctrl+C", "copy")
-        mi(m, "paste", "&Paste", lambda e: self.cur.paste(), "Ctrl+V", "paste")
-        mi(m, "select_all", "Select &All", lambda e: self.cur.select_all(), "Ctrl+A", "select_all")
+        mi(m, "copy", S('UI_TEXT', 'copy'), lambda e: self.cur.copy(), "Ctrl+C", "copy")
+        mi(m, "paste", S('UI_TEXT', 'paste'), lambda e: self.cur.paste(), "Ctrl+V", "paste")
+        mi(m, "select_all", S('UI_TEXT', 'select_all'), lambda e: self.cur.select_all(), "Ctrl+A", "select_all")
         m.AppendSeparator()
-        mi(m, "find", "&Find...", lambda e: self.open_find(False), "Ctrl+F", "find")
-        mi(m, "replace", "&Replace...", lambda e: self.open_find(True), "Ctrl+H", "replace")
-        mi(m, "find_prev", "Find Pre&vious", lambda e: self.do_find(False), "Shift+F3", "find_prev")
-        mi(m, "find_next", "Find &Next", lambda e: self.do_find(True), "F3", "find_next")
-        mi(m, "find_kind", "Find in Element &Type...", self.on_find_kind, "", "find",
-           help="Limit Find and Replace to one kind of paragraph (only dialogue, only scene headings ...)")
-        mi(m, "goto", "&Go To (Page / Scene)...", self.on_goto, "Ctrl+G", "goto", help="Jump to a page, scene number or scene heading")
-        mi(m, "empty_finder", "Find &Empty Elements...", lambda e: self.on_empty_finder(), "Ctrl+Alt+E", "empty_finder",
-           help="Step through blank paragraphs in the script and delete them")
-        mi(m, "format_assist", "F&ormat Assistant...", self.on_format_assistant, "", "format_assist",
+        mi(m, "find", S('UI_TEXT', 'find'), lambda e: self.open_find(False), "Ctrl+F", "find")
+        mi(m, "replace", S('UI_TEXT', 'replace_2'), lambda e: self.open_find(True), "Ctrl+H", "replace")
+        mi(m, "find_prev", S('UI_TEXT', 'find_previous'), lambda e: self.do_find(False), "Shift+F3", "find_prev")
+        mi(m, "find_next", S('UI_TEXT', 'find_next'), lambda e: self.do_find(True), "F3", "find_next")
+        mi(m, "find_kind", S('UI_TEXT', 'find_in_element_type'), self.on_find_kind, "", "find",
+           help=S('UI_TEXT', 'limit_find_and_replace_to_one_kind'))
+        mi(m, "goto", S('UI_TEXT', 'go_to_page_scene'), self.on_goto, "Ctrl+G", "goto", help=S('UI_TEXT', 'jump_to_a_page_scene_number_or'))
+        mi(m, "empty_finder", S('UI_TEXT', 'find_empty_elements'), lambda e: self.on_empty_finder(), "Ctrl+Alt+E", "empty_finder",
+           help=S('UI_TEXT', 'step_through_blank_paragraphs_in_the_script'))
+        mi(m, "format_assist", S('UI_TEXT', 'format_assistant_2'), self.on_format_assistant, "", "format_assist",
            help="Look for formatting slips (missing INT./EXT., cues with no dialogue, name typos, extra spaces ...) and fix them")
         m.AppendSeparator()
         cm = wx.Menu()
-        for key, label in (("upper", "&UPPERCASE"), ("lower", "&lowercase"),
-                           ("title", "&Title Case"), ("toggle", "&Toggle Case")):
+        for key, label in (("upper", S('UI_TEXT', 'uppercase')), ("lower", S('UI_TEXT', 'lowercase')),
+                           ("title", S('UI_TEXT', 'title_case')), ("toggle", S('UI_TEXT', 'toggle_case'))):
             mi(cm, "case:" + key, label, (lambda e, key=key: self.on_change_case(key)))
-        sub(m, cm, "Change &Case", None)
+        sub(m, cm, S('UI_TEXT', 'change_case_2'), None)
         ins = wx.Menu()
-        mi(ins, "ins_date", "&Date", self.on_insert_date, help="Put today's date in the script at the cursor")
-        mi(ins, "ins_time", "&Time", self.on_insert_time, help="Put the time in the script at the cursor")
-        mi(ins, "ins_datetime", "Date and Ti&me", self.on_insert_datetime)
+        mi(ins, "ins_date", S('UI_TEXT', 'date'), self.on_insert_date, help=S('UI_TEXT', 'put_today_s_date_in_the_script'))
+        mi(ins, "ins_time", S('UI_TEXT', 'time'), self.on_insert_time, help=S('UI_TEXT', 'put_the_time_in_the_script_at'))
+        mi(ins, "ins_datetime", S('UI_TEXT', 'date_and_time'), self.on_insert_datetime)
         ins.AppendSeparator()
-        mi(ins, "ins_symbols", "&Special Characters...", self.on_insert_symbols,
-           help="Accented letters, dashes, quotes, currency and other symbols")
-        mi(ins, "name_gen", "Character &Name Generator...", self.on_name_generator, "", "name_gen",
-           help="Made-up names from many backgrounds that can be put straight into the script")
-        sub(m, ins, "&Insert", None)
+        mi(ins, "ins_symbols", S('UI_TEXT', 'special_characters'), self.on_insert_symbols,
+           help=S('UI_TEXT', 'accented_letters_dashes_quotes_currency_and_othe'))
+        mi(ins, "name_gen", S('UI_TEXT', 'character_name_generator'), self.on_name_generator, "", "name_gen",
+           help=S('UI_TEXT', 'made_up_names_from_many_backgrounds_that'))
+        sub(m, ins, S('UI_TEXT', 'insert'), None)
         m.AppendSeparator()
-        mi(m, "spell_check", "Check &Spelling...", lambda e: self.on_check_spelling(), "F9", "spell_check",
-           help="Step through the misspelled words in the script")
-        self.spell_item = mi(m, "spell_live", "Spell Check As You &Type", self.on_toggle_spell, kind=wx.ITEM_CHECK,
-                             help="Red wavy lines under misspelled words")
+        mi(m, "spell_check", S('UI_TEXT', 'check_spelling'), lambda e: self.on_check_spelling(), "F9", "spell_check",
+           help=S('UI_TEXT', 'step_through_the_misspelled_words_in_the'))
+        self.spell_item = mi(m, "spell_live", S('UI_TEXT', 'spell_check_as_you_type'), self.on_toggle_spell, kind=wx.ITEM_CHECK,
+                             help=S('UI_TEXT', 'red_wavy_lines_under_misspelled_words'))
         self.spell_item.Check(self.spell_on)
-        self.autocap_item = mi(m, "autocap", "&Auto-Capitalize Sentences", self.on_toggle_autocap, kind=wx.ITEM_CHECK,
-                               help="Capitalize the first letter of each line and sentence; Ctrl+Z within 6 seconds undoes it")
+        self.autocap_item = mi(m, "autocap", S('UI_TEXT', 'auto_capitalize_sentences'), self.on_toggle_autocap, kind=wx.ITEM_CHECK,
+                               help=S('UI_TEXT', 'capitalize_the_first_letter_of_each_line'))
         self.autocap_item.Check(self.autocap_on)
-        self.smartq_item = mi(m, "smartquotes", "Smart &Quotes", self.on_toggle_smartq, kind=wx.ITEM_CHECK,
-                              help="Turn straight ' and \" into curly quotes as you type; Ctrl+Z within 6 seconds undoes it")
+        self.smartq_item = mi(m, "smartquotes", S('UI_TEXT', 'smart_quotes'), self.on_toggle_smartq, kind=wx.ITEM_CHECK,
+                              help=S('UI_TEXT', 'turn_straight_and_into_curly_quotes_as'))
         self.smartq_item.Check(self.smartq_on)
         sm = wx.Menu()
         self.spell_menu = sm
@@ -12836,61 +12825,61 @@ class MainFrame(wx.Frame):
             self.spell_lang_items[name] = it
         if self.spell_lang_items:
             sm.AppendSeparator()
-        mi(sm, "spell_pick", "Choose Dictionary &File (.dic)...", lambda e: self.on_spell_pick())
-        sub(m, sm, "Spelling &Language", None)
+        mi(sm, "spell_pick", S('UI_TEXT', 'choose_dictionary_file_dic'), lambda e: self.on_spell_pick())
+        sub(m, sm, S('UI_TEXT', 'spelling_language'), None)
         m.AppendSeparator()
-        self.autosave_item = mi(m, "autosave", "&Autosave", self.on_toggle_autosave, kind=wx.ITEM_CHECK)
+        self.autosave_item = mi(m, "autosave", S('UI_TEXT', 'autosave'), self.on_toggle_autosave, kind=wx.ITEM_CHECK)
         self.autosave_item.Check(self.autosave_on)
-        mi(m, "autosave_options", "Autosave Op&tions...", self.on_autosave_options)
-        self.autosave_timer_item = mi(m, "autosave_timer", "Show Autosave &Timer in Status Bar",
+        mi(m, "autosave_options", S('UI_TEXT', 'autosave_options'), self.on_autosave_options)
+        self.autosave_timer_item = mi(m, "autosave_timer", S('UI_TEXT', 'show_autosave_timer_in_status_bar'),
                                       self.on_toggle_autosave_timer, kind=wx.ITEM_CHECK)
         self.autosave_timer_item.Check("autosave" in self._status_keys)
-        self.suggest_item = mi(m, "suggest", "Auto-&suggest Lists (scene headings, names, shots)", self.on_toggle_suggest, kind=wx.ITEM_CHECK)
+        self.suggest_item = mi(m, "suggest", S('UI_TEXT', 'auto_suggest_lists_scene_headings_names_shots'), self.on_toggle_suggest, kind=wx.ITEM_CHECK)
         self.suggest_item.Check(self.suggest_on)
-        self.suggest_names_item = mi(m, "suggest_names", "Suggest &Names in Action Lines",
+        self.suggest_names_item = mi(m, "suggest_names", S('UI_TEXT', 'suggest_names_in_action_lines'),
                                      self.on_toggle_suggest_names, kind=wx.ITEM_CHECK)
         self.suggest_names_item.Check(self.suggest_names)
-        mi(m, "suggest_lists", "Customize Auto-suggest &Lists...", self.on_suggest_lists,
-           help="Edit the suggestion lists: scene intros, times of day, extensions, transitions, shots")
+        mi(m, "suggest_lists", S('UI_TEXT', 'customize_auto_suggest_lists'), self.on_suggest_lists,
+           help=S('UI_TEXT', 'edit_the_suggestion_lists_scene_intros_times'))
         mb.Append(m, T("&Edit"))
 
         m = wx.Menu()
-        self.nav_item = mi(m, "navigator", "Scene &Navigator", self.on_toggle_nav, "F4", kind=wx.ITEM_CHECK)
+        self.nav_item = mi(m, "navigator", S('UI_TEXT', 'scene_navigator'), self.on_toggle_nav, "F4", kind=wx.ITEM_CHECK)
         self.nav_item.Check(self.show_nav)
-        self.ruler_item = mi(m, "ruler", "Show &Ruler", self.on_toggle_ruler, kind=wx.ITEM_CHECK)
+        self.ruler_item = mi(m, "ruler", S('UI_TEXT', 'show_ruler'), self.on_toggle_ruler, kind=wx.ITEM_CHECK)
         self.ruler_item.Check(self.ruler_on)
-        self.timeline_item = mi(m, "show_timeline", "Show &Timeline", self.on_toggle_timeline, kind=wx.ITEM_CHECK)
+        self.timeline_item = mi(m, "show_timeline", S('UI_TEXT', 'show_timeline'), self.on_toggle_timeline, kind=wx.ITEM_CHECK)
         self.timeline_item.Check(self.timeline_on)
-        self.docwin_item = mi(m, "floating_docwin", "&Floating Document Window", self.on_toggle_docwin,
+        self.docwin_item = mi(m, "floating_docwin", S('UI_TEXT', 'floating_document_window'), self.on_toggle_docwin,
                               kind=wx.ITEM_CHECK)
         self.docwin_item.Check(self.workspace.mode != DocWorkspace.MAX)
-        self.toolbar_item = mi(m, "show_toolbar", "Show T&oolbar", lambda e: self.on_toggle_bar("toolbar"),
+        self.toolbar_item = mi(m, "show_toolbar", S('UI_TEXT', 'show_toolbar'), lambda e: self.on_toggle_bar("toolbar"),
                                kind=wx.ITEM_CHECK)
-        mi(m, "customize_toolbar", "Customize Tool&bar...", self.on_customize_toolbar,
-           help="Choose the toolbar buttons and separators and their order")
+        mi(m, "customize_toolbar", S('UI_TEXT', 'customize_toolbar_2'), self.on_customize_toolbar,
+           help=S('UI_TEXT', 'choose_the_toolbar_buttons_and_separators_and'))
         self._load_elembar_prefs()
         em = wx.Menu()
-        self.elembar_item = mi(em, "show_elembar", "Show &Element Bar", lambda e: self.set_elembar(show=not self.show_elembar),
-                               kind=wx.ITEM_CHECK, help="Show a bar of element types: click one to change the current paragraph")
+        self.elembar_item = mi(em, "show_elembar", S('UI_TEXT', 'show_element_bar'), lambda e: self.set_elembar(show=not self.show_elembar),
+                               kind=wx.ITEM_CHECK, help=S('UI_TEXT', 'show_a_bar_of_element_types_click'))
         self.elembar_item.Check(self.show_elembar)
         em.AppendSeparator()
         self.elembar_pos_items = {}
-        for pos, label in (("top", "Move to &Top"), ("left", "Move to &Left"), ("right", "Move to &Right"),
-                           ("bottom", "Move to &Bottom")):
+        for pos, label in (("top", S('UI_TEXT', 'move_to_top')), ("left", S('UI_TEXT', 'move_to_left')), ("right", S('UI_TEXT', 'move_to_right')),
+                           ("bottom", S('UI_TEXT', 'move_to_bottom'))):
             it = mi(em, "elembar_" + pos, label, lambda e, p=pos: self.set_elembar(pos=p), kind=wx.ITEM_RADIO)
             it.Check(self.elembar_pos == pos)
             self.elembar_pos_items[pos] = it
         em.AppendSeparator()
-        mi(em, "customize_elembar", "&Customize Element Bar...", self.on_customize_elembar)
-        sub(m, em, "Element &Bar")
-        self.tabbar_item = mi(m, "show_tabbar", "Show Document Ta&bs", lambda e: self.on_toggle_bar("tabbar"),
+        mi(em, "customize_elembar", S('UI_TEXT', 'customize_element_bar'), self.on_customize_elembar)
+        sub(m, em, S('UI_TEXT', 'element_bar'))
+        self.tabbar_item = mi(m, "show_tabbar", S('UI_TEXT', 'show_document_tabs'), lambda e: self.on_toggle_bar("tabbar"),
                               kind=wx.ITEM_CHECK)
-        self.statusbar_item = mi(m, "show_statusbar", "Show Status &Bar", lambda e: self.on_toggle_bar("statusbar"),
+        self.statusbar_item = mi(m, "show_statusbar", S('UI_TEXT', 'show_status_bar'), lambda e: self.on_toggle_bar("statusbar"),
                                  kind=wx.ITEM_CHECK)
-        mi(m, "cust_status", "Customize &Status Bar...", lambda e: self.on_customize(0),
-           help="Choose what the status bar shows, in which order, and how long messages stay")
-        mi(m, "cust_layout", "Customize &Layout...", lambda e: self.on_customize(1),
-           help="Show or hide parts of the window; move the scene navigator")
+        mi(m, "cust_status", S('UI_TEXT', 'customize_status_bar'), lambda e: self.on_customize(0),
+           help=S('UI_TEXT', 'choose_what_the_status_bar_shows_in'))
+        mi(m, "cust_layout", S('UI_TEXT', 'customize_layout'), lambda e: self.on_customize(1),
+           help=S('UI_TEXT', 'show_or_hide_parts_of_the_window'))
         m.AppendSeparator()
         vm_menu = wx.Menu()
         self.view_mode_items = {}
@@ -12899,235 +12888,230 @@ class MainFrame(wx.Frame):
                     icon_key="view_" + key, help=hint, kind=wx.ITEM_RADIO)
             it.Check(key == self.view_mode_pref)
             self.view_mode_items[key] = it
-        sub(m, vm_menu, "Page &View", "view_page")
+        sub(m, vm_menu, S('UI_TEXT', 'page_view_2'), "view_page")
         m.AppendSeparator()
-        mi(m, "zoom_in", "Zoom &In", lambda e: self.set_zoom(self.view.zoom + 0.1), "Ctrl+=", "zoom_in")
-        mi(m, "zoom_out", "Zoom &Out", lambda e: self.set_zoom(self.view.zoom - 0.1), "Ctrl+-", "zoom_out")
-        mi(m, "zoom_reset", "&Reset Zoom", lambda e: self.set_zoom(1.0), "Ctrl+0")
-        self.zoomfit_item = mi(m, "zoom_fit", "Zoom to &Fit", self.on_toggle_zoom_fit, "Ctrl+Shift+0",
-                               help="Resize the page to the window width so there is no left-right scrollbar",
+        mi(m, "zoom_in", S('UI_TEXT', 'zoom_in_2'), lambda e: self.set_zoom(self.view.zoom + 0.1), "Ctrl+=", "zoom_in")
+        mi(m, "zoom_out", S('UI_TEXT', 'zoom_out_2'), lambda e: self.set_zoom(self.view.zoom - 0.1), "Ctrl+-", "zoom_out")
+        mi(m, "zoom_reset", S('UI_TEXT', 'reset_zoom'), lambda e: self.set_zoom(1.0), "Ctrl+0")
+        self.zoomfit_item = mi(m, "zoom_fit", S('UI_TEXT', 'zoom_to_fit'), self.on_toggle_zoom_fit, "Ctrl+Shift+0",
+                               help=S('UI_TEXT', 'resize_the_page_to_the_window_width'),
                                kind=wx.ITEM_CHECK)
         self.zoomfit_item.Check(self.zoom_fit_pref)
         m.AppendSeparator()
-        self.typewriter_item = mi(m, "typewriter", "&Typewriter Scrolling", self.on_toggle_typewriter,
-                                  help="Keep the line you are typing in the middle of the window", kind=wx.ITEM_CHECK)
+        self.typewriter_item = mi(m, "typewriter", S('UI_TEXT', 'typewriter_scrolling'), self.on_toggle_typewriter,
+                                  help=S('UI_TEXT', 'keep_the_line_you_are_typing_in'), kind=wx.ITEM_CHECK)
         self.typewriter_item.Check(self.typewriter_pref)
         m.AppendSeparator()
-        mi(m, "tune_caret", "Tune In to Character at Cu&rsor", lambda e: self.on_tune_caret(),
-           help="Highlight the name and every speech of the character at the cursor (temporary; never exported)")
-        mi(m, "tune_pick", "Tune In to &Character...", lambda e: self.on_tune_pick(),
-           help="Choose a character to highlight (temporary; never exported)")
-        mi(m, "tune_out", "Tune &Out (Clear Character Highlight)", lambda e: self.tune_out())
+        mi(m, "tune_caret", S('UI_TEXT', 'tune_in_to_character_at_cursor'), lambda e: self.on_tune_caret(),
+           help=S('UI_TEXT', 'highlight_the_name_and_every_speech_of'))
+        mi(m, "tune_pick", S('UI_TEXT', 'tune_in_to_character'), lambda e: self.on_tune_pick(),
+           help=S('UI_TEXT', 'choose_a_character_to_highlight_temporary_never'))
+        mi(m, "tune_out", S('UI_TEXT', 'tune_out_clear_character_highlight'), lambda e: self.tune_out())
         m.AppendSeparator()
-        mi(m, "fullscreen", "&Full Screen", lambda e: self.toggle_fullscreen(), "F11", "fullscreen")
+        mi(m, "fullscreen", S('UI_TEXT', 'full_screen_2'), lambda e: self.toggle_fullscreen(), "F11", "fullscreen")
         mb.Append(m, T("&View"))
 
         m = wx.Menu()
-        sub(m, self.format_menu, "Script &Type")
-        self.runin_item = mi(m, "runin", "&Move dialogue up", self.on_toggle_runin,
-                             kind=wx.ITEM_CHECK,
-                             help="Put the first line of a speech on the same line as the character's name "
-                                  "(for two-column scripts such as the BBC stage play)")
+        sub(m, self.format_menu, S('UI_TEXT', 'script_type_2'))
         m.AppendSeparator()
         self.element_menu = wx.Menu()
         self._element_item_ids = []
         self._element_items = {}
         self._kinds_shown = []
-        sub(m, self.element_menu, "&Element Types")
+        sub(m, self.element_menu, S('UI_TEXT', 'element_types'))
         m.AppendSeparator()
         am = wx.Menu()
-        for key, label, acc in (("left", "&Left", "Ctrl+Shift+L"), ("center", "&Center", "Ctrl+Shift+E"),
-                                ("right", "&Right", "Ctrl+Shift+R"), ("justify", "&Justify", "Ctrl+Shift+J")):
+        for key, label, acc in (("left", S('UI_TEXT', 'left_2'), "Ctrl+Shift+L"), ("center", S('UI_TEXT', 'center_2'), "Ctrl+Shift+E"),
+                                ("right", S('UI_TEXT', 'right_2'), "Ctrl+Shift+R"), ("justify", S('UI_TEXT', 'justify_2'), "Ctrl+Shift+J")):
             mi(am, "align:" + key, label, (lambda e, key=key: self.view.set_align(key)), acc, "align_" + key,
-               "Align the text inside the indents of the element type")
+               S('UI_TEXT', 'align_the_text_inside_the_indents_of'))
         am.AppendSeparator()
-        mi(am, "align:default", "&Default for Element Type", lambda e: self.view.set_align(None), "", None,
-           "Use the alignment of the element type")
+        mi(am, "align:default", S('UI_TEXT', 'default_for_element_type'), lambda e: self.view.set_align(None), "", None,
+           S('UI_TEXT', 'use_the_alignment_of_the_element_type'))
         m.AppendSubMenu(am, T("&Alignment"))
         m.AppendSeparator()
-        self.dual_item = mi(m, "dual", "Dual &Dialogue", lambda e: self.view.toggle_dual(), "Ctrl+Shift+D", "dual",
-                            help="Show this dialogue block side by side with the one before it",
+        self.dual_item = mi(m, "dual", S('UI_TEXT', 'dual_dialogue_2'), lambda e: self.view.toggle_dual(), "Ctrl+Shift+D", "dual",
+                            help=S('UI_TEXT', 'show_this_dialogue_block_side_by_side'),
                             kind=wx.ITEM_CHECK)
-        mi(m, "reply", "&Reply", lambda e: self.view.reply(), "Ctrl+Shift+Y",
-           help="Start the other speaker's next line of a two-person conversation, without retyping the name")
+        mi(m, "reply", S('UI_TEXT', 'reply_2'), lambda e: self.view.reply(), "Ctrl+Shift+Y",
+           help=S('UI_TEXT', 'start_the_other_speaker_s_next_line'))
         m.AppendSeparator()
-        mi(m, "bold", "&Bold", lambda e: self.view.apply_char("bold"), "Ctrl+B", "bold")
-        mi(m, "italic", "&Italic", lambda e: self.view.apply_char("italic"), "Ctrl+I", "italic")
-        mi(m, "underline", "&Underline", lambda e: self.view.apply_char("underline"), "Ctrl+U", "underline")
-        mi(m, "strike", "&Strikethrough", lambda e: self.view.apply_char("strike"), "Ctrl+Shift+X", "strike")
+        mi(m, "bold", S('UI_TEXT', 'bold'), lambda e: self.view.apply_char("bold"), "Ctrl+B", "bold")
+        mi(m, "italic", S('UI_TEXT', 'italic'), lambda e: self.view.apply_char("italic"), "Ctrl+I", "italic")
+        mi(m, "underline", S('UI_TEXT', 'underline'), lambda e: self.view.apply_char("underline"), "Ctrl+U", "underline")
+        mi(m, "strike", S('UI_TEXT', 'strikethrough'), lambda e: self.view.apply_char("strike"), "Ctrl+Shift+X", "strike")
         m.AppendSeparator()
         it = m.AppendSubMenu(self.make_color_menu("fg"), T("Text &Color"))
         it.SetBitmap(color_tool_icon("fg", None, MENU_ICON))
         it = m.AppendSubMenu(self.make_color_menu("bg"), T("&Highlight"))
         it.SetBitmap(color_tool_icon("bg", None, MENU_ICON))
         m.AppendSeparator()
-        mi(m, "script_font", "Script &Font...", self.on_script_font, "", "script_font",
-           "Choose the font of this script from the fonts installed on this computer")
+        mi(m, "script_font", S('UI_TEXT', 'script_font_2'), self.on_script_font, "", "script_font",
+           S('UI_TEXT', 'choose_the_font_of_this_script_from'))
         mb.Append(m, T("F&ormat"))
 
         m = wx.Menu()
-        self.title_item = mi(m, "title_page", "&Title Page", self.on_title_page, "Ctrl+Shift+T", None,
-                             help="Edit the title page where it prints", kind=wx.ITEM_CHECK)
-        mi(m, "title_setup", "Title Page &Setup...", self.on_title_setup, "", "title_setup",
-           "Feature or TV series title page, season / episode, and pictures (logos)")
+        self.title_item = mi(m, "title_page", S('UI_TEXT', 'title_page_2'), self.on_title_page, "Ctrl+Shift+T", None,
+                             help=S('UI_TEXT', 'edit_the_title_page_where_it_prints'), kind=wx.ITEM_CHECK)
+        mi(m, "title_setup", S('UI_TEXT', 'title_page_setup'), self.on_title_setup, "", "title_setup",
+           S('UI_TEXT', 'feature_or_tv_series_title_page_season'))
         m.AppendSeparator()
-        mi(m, "image_insert", "Insert &Image...", self.on_insert_image, "", "image_insert",
-           "Put a picture on the script page at the caret")
-        mi(m, "image_size", "Image Si&ze...", self.on_image_size, "", "image_size",
-           "Change the width of the picture at the caret")
+        mi(m, "image_insert", S('UI_TEXT', 'insert_image_2'), self.on_insert_image, "", "image_insert",
+           S('UI_TEXT', 'put_a_picture_on_the_script_page'))
+        mi(m, "image_size", S('UI_TEXT', 'image_size'), self.on_image_size, "", "image_size",
+           S('UI_TEXT', 'change_the_width_of_the_picture_at'))
         m.AppendSeparator()
-        mi(m, "hdr_edit", "Page &Header...", lambda e: self.on_edit_margin("header"), "", "header",
-           "Text printed at the top of every page ({page}, {pages}, {title}, {season}, {episode}, {eptitle}, {author}, {date}, {draft}, {revision} ...)")
-        mi(m, "ftr_edit", "Page &Footer...", lambda e: self.on_edit_margin("footer"), "", "footer",
-           "Text printed at the bottom of every page ({page}, {pages}, {title}, {season}, {episode}, {eptitle}, {author}, {date}, {draft}, {revision} ...)")
+        mi(m, "hdr_edit", S('UI_TEXT', 'page_header'), lambda e: self.on_edit_margin("header"), "", "header",
+           S('UI_TEXT', 'text_printed_at_the_top_of_every'))
+        mi(m, "ftr_edit", S('UI_TEXT', 'page_footer'), lambda e: self.on_edit_margin("footer"), "", "footer",
+           S('UI_TEXT', 'text_printed_at_the_bottom_of_every'))
         m.AppendSeparator()
-        mi(m, "page_setup", "Page Si&ze and Numbers...", self.on_page_setup, "", "page_setup",
-           "US Letter, US Legal, A4 ... or your own size; first page number")
-        mi(m, "watermark", "&Watermark...", self.on_watermark, "", "watermark",
-           "Text printed across every page of the PDF (DRAFT, CONFIDENTIAL ...)")
-        self.pbreak_item = mi(m, "pbreak", "Page &Break Before", lambda e: self.view.toggle_pbreak(), "", None,
-                              "The paragraph at the caret always starts a new page", kind=wx.ITEM_CHECK)
+        mi(m, "page_setup", S('UI_TEXT', 'page_size_and_numbers'), self.on_page_setup, "", "page_setup",
+           S('UI_TEXT', 'us_letter_us_legal_a4_or_your'))
+        mi(m, "watermark", S('UI_TEXT', 'watermark_2'), self.on_watermark, "", "watermark",
+           S('UI_TEXT', 'text_printed_across_every_page_of_the'))
+        self.pbreak_item = mi(m, "pbreak", S('UI_TEXT', 'page_break_before'), lambda e: self.view.toggle_pbreak(), "", None,
+                              S('UI_TEXT', 'the_paragraph_at_the_caret_always_starts'), kind=wx.ITEM_CHECK)
         m.AppendSeparator()
-        mi(m, "more_contd", "(&MORE) / (CONT'D)...", self.on_more_contd, "", "more",
-           "Dialogue and scenes that go on over a page break: what is printed, and the words used")
+        mi(m, "more_contd", S('UI_TEXT', 'more_cont_d_2'), self.on_more_contd, "", "more",
+           S('UI_TEXT', 'dialogue_and_scenes_that_go_on_over'))
         m.AppendSeparator()
-        mi(m, "scene_up", "Move Scene &Up", lambda e: self.move_scene(-1), "Alt+Up", "scene_up")
-        mi(m, "scene_down", "Move Scene &Down", lambda e: self.move_scene(1), "Alt+Down", "scene_down")
-        mi(m, "scene_select", "&Select Scene", lambda e: self.on_scene_op("select"), icon_key="scene_select")
-        mi(m, "scene_dup", "Duplicate &Scene", lambda e: self.on_scene_op("duplicate"), icon_key="scene_dup")
-        mi(m, "scene_del", "&Delete Scene...", lambda e: self.on_scene_op("delete"), icon_key="scene_del")
-        mi(m, "subscene_add", "Add Sub-Scen&e", lambda e: self.on_add_subscene(), "", "subscene_add",
-           "Add a sub-scene under the scene at the caret; the Scene Navigator shows it inside its main scene")
-        self.subscene_item = mi(m, "subscene_toggle", "Scene is a Sub-Sc&ene", lambda e: self.on_toggle_subscene(), "", None,
-                                "Make the scene at the caret a sub-scene of the main scene above it, or a main scene again",
+        mi(m, "scene_up", S('UI_TEXT', 'move_scene_up'), lambda e: self.move_scene(-1), "Alt+Up", "scene_up")
+        mi(m, "scene_down", S('UI_TEXT', 'move_scene_down'), lambda e: self.move_scene(1), "Alt+Down", "scene_down")
+        mi(m, "scene_select", S('UI_TEXT', 'select_scene_2'), lambda e: self.on_scene_op("select"), icon_key="scene_select")
+        mi(m, "scene_dup", S('UI_TEXT', 'duplicate_scene_2'), lambda e: self.on_scene_op("duplicate"), icon_key="scene_dup")
+        mi(m, "scene_del", S('UI_TEXT', 'delete_scene_3'), lambda e: self.on_scene_op("delete"), icon_key="scene_del")
+        mi(m, "subscene_add", S('UI_TEXT', 'add_sub_scene'), lambda e: self.on_add_subscene(), "", "subscene_add",
+           S('UI_TEXT', 'add_a_sub_scene_under_the_scene'))
+        self.subscene_item = mi(m, "subscene_toggle", S('UI_TEXT', 'scene_is_a_sub_scene'), lambda e: self.on_toggle_subscene(), "", None,
+                                S('UI_TEXT', 'make_the_scene_at_the_caret_a'),
                                 kind=wx.ITEM_CHECK)
         mb.Append(m, T("&Document"))
 
         m = wx.Menu()
         am2 = wx.Menu()
-        mi(am2, "alt_add", "&Add Alternate (keep this wording as a take)", self.on_alt_add, "", "dual",
-           help="Keep the paragraph as it is as one take, then rewrite it; flip between the takes later")
-        mi(am2, "alt_manage", "&Manage Alternates...", self.on_alt_manage, "", "note_list",
-           help="See every paragraph with alternate takes and use, edit, add or delete its takes")
+        mi(am2, "alt_add", S('UI_TEXT', 'add_alternate_keep_this_wording_as_a'), self.on_alt_add, "", "dual",
+           help=S('UI_TEXT', 'keep_the_paragraph_as_it_is_as'))
+        mi(am2, "alt_manage", S('UI_TEXT', 'manage_alternates'), self.on_alt_manage, "", "note_list",
+           help=S('UI_TEXT', 'see_every_paragraph_with_alternate_takes_and'))
         am2.AppendSeparator()
-        mi(am2, "alt_next", "&Next Alternate", self.on_alt_cycle, "", "note_next")
-        mi(am2, "alt_prev", "&Previous Alternate", self.on_alt_prev, "", "note_prev")
-        mi(am2, "alt_drop", "&Delete This Take", self.on_alt_drop, "", "note_del")
-        mi(am2, "alt_clear", "D&iscard All Other Takes", self.on_alt_clear)
-        sub(m, am2, "Al&ternate Dialogue", None)
+        mi(am2, "alt_next", S('UI_TEXT', 'next_alternate'), self.on_alt_cycle, "", "note_next")
+        mi(am2, "alt_prev", S('UI_TEXT', 'previous_alternate'), self.on_alt_prev, "", "note_prev")
+        mi(am2, "alt_drop", S('UI_TEXT', 'delete_this_take'), self.on_alt_drop, "", "note_del")
+        mi(am2, "alt_clear", S('UI_TEXT', 'discard_all_other_takes'), self.on_alt_clear)
+        sub(m, am2, S('UI_TEXT', 'alternate_dialogue'), None)
         m.AppendSeparator()
-        mi(m, "note_edit", "Add / Edit Script &Note...", lambda e: self.edit_note(), "Ctrl+Shift+M", "note_edit",
-           "A private note on the paragraph at the caret - never printed")
-        mi(m, "note_del", "&Delete Script Note", lambda e: self.delete_note(), "", "note_del",
-           "Remove the note on the paragraph at the caret")
+        mi(m, "note_edit", S('UI_TEXT', 'add_edit_script_note'), lambda e: self.edit_note(), "Ctrl+Shift+M", "note_edit",
+           S('UI_TEXT', 'a_private_note_on_the_paragraph_at'))
+        mi(m, "note_del", S('UI_TEXT', 'delete_script_note'), lambda e: self.delete_note(), "", "note_del",
+           S('UI_TEXT', 'remove_the_note_on_the_paragraph_at'))
         m.AppendSeparator()
-        mi(m, "note_next", "N&ext Note", lambda e: self.goto_note(1), "F7", "note_next")
-        mi(m, "note_prev", "&Previous Note", lambda e: self.goto_note(-1), "Shift+F7", "note_prev")
-        mi(m, "note_list", "Script Notes &List...", lambda e: self.show_notes_list(), "Ctrl+Shift+F7", "note_list",
-           "Every script note in one list")
-        self.note_marks_item = mi(m, "note_marks", "Show Note &Markers on the Page", self.on_toggle_note_marks,
-                                  kind=wx.ITEM_CHECK, help="Yellow tags in the right margin (they never print)")
+        mi(m, "note_next", S('UI_TEXT', 'next_note'), lambda e: self.goto_note(1), "F7", "note_next")
+        mi(m, "note_prev", S('UI_TEXT', 'previous_note'), lambda e: self.goto_note(-1), "Shift+F7", "note_prev")
+        mi(m, "note_list", S('UI_TEXT', 'script_notes_list'), lambda e: self.show_notes_list(), "Ctrl+Shift+F7", "note_list",
+           S('UI_TEXT', 'every_script_note_in_one_list'))
+        self.note_marks_item = mi(m, "note_marks", S('UI_TEXT', 'show_note_markers_on_the_page'), self.on_toggle_note_marks,
+                                  kind=wx.ITEM_CHECK, help=S('UI_TEXT', 'yellow_tags_in_the_right_margin_they'))
         self.note_marks_item.Check(self.note_marks)
         m.AppendSeparator()
-        mi(m, "cards_show", "&Index Cards...", lambda e: self.show_cards(), "F6", "cards_show",
-           "One card per scene: summaries, colour labels, drag scenes into a new order")
-        mi(m, "scene_syn", "Scene &Synopsis...", lambda e: self.edit_synopsis(), "", "scene_syn",
-           "The short summary of the scene at the caret (shown on its index card)")
-        mi(m, "beat_board", "Story &Wall...", self.on_beat_board, "", "cards_show",
-           help="Free-form board of your scenes and loose story beats; drag them around")
-        mi(m, "story_map", "Act &Map...", self.on_story_map, "", "cards_show",
-           help="Every scene as a block as wide as it is long, grouped into three acts")
-        mi(m, "cards_pdf", "Print Index Cards (&PDF)...", lambda e: self.export_cards_pdf(), "", "pdf",
-           "Six 4 x 3 inch cards to a page, with cut marks")
+        mi(m, "cards_show", S('UI_TEXT', 'index_cards_3'), lambda e: self.show_cards(), "F6", "cards_show",
+           S('UI_TEXT', 'one_card_per_scene_summaries_colour_labels'))
+        mi(m, "scene_syn", S('UI_TEXT', 'scene_synopsis_2'), lambda e: self.edit_synopsis(), "", "scene_syn",
+           S('UI_TEXT', 'the_short_summary_of_the_scene_at'))
+        mi(m, "beat_board", S('UI_TEXT', 'story_wall_2'), self.on_beat_board, "", "cards_show",
+           help=S('UI_TEXT', 'free_form_board_of_your_scenes_and'))
+        mi(m, "story_map", S('UI_TEXT', 'act_map_2'), self.on_story_map, "", "cards_show",
+           help=S('UI_TEXT', 'every_scene_as_a_block_as_wide'))
+        mi(m, "cards_pdf", S('UI_TEXT', 'print_index_cards_pdf'), lambda e: self.export_cards_pdf(), "", "pdf",
+           S('UI_TEXT', 'six_4_x_3_inch_cards_to'))
         mb.Append(m, T("&Notes"))
 
         m = wx.Menu()
         nm = wx.Menu()
-        for mode, label in (("off", "&Off"), ("both", "&Both Sides"), ("left", "&Left Margin Only"),
-                            ("right", "&Right Margin Only")):
+        for mode, label in (("off", S('UI_TEXT', 'off')), ("both", S('UI_TEXT', 'both_sides')), ("left", S('UI_TEXT', 'left_margin_only')),
+                            ("right", S('UI_TEXT', 'right_margin_only'))):
             self.num_items[mode] = mi(nm, "num:" + mode, label,
                                       (lambda e, mode=mode: self.set_number_mode(mode)), kind=wx.ITEM_RADIO)
-        sub(m, nm, "Scene &Numbers", "scene_numbers")
+        sub(m, nm, S('UI_TEXT', 'scene_numbers'), "scene_numbers")
         lm = wx.Menu()
-        self.lock_scenes_item = mi(lm, "lock_scenes", "Lock &Scene Numbers", self.on_toggle_lock_scenes,
+        self.lock_scenes_item = mi(lm, "lock_scenes", S('UI_TEXT', 'lock_scene_numbers'), self.on_toggle_lock_scenes,
                                    icon_key="lock_scenes", dot=True, kind=wx.ITEM_CHECK,
-                                   help="Scenes keep their numbers; a new scene between 5 and 6 becomes 5A, then 5B ...")
-        self.lock_pages_item = mi(lm, "lock_pages", "Lock &Pages", self.on_toggle_lock_pages, icon_key="lock_pages", dot=True,
+                                   help=S('UI_TEXT', 'scenes_keep_their_numbers_a_new_scene'))
+        self.lock_pages_item = mi(lm, "lock_pages", S('UI_TEXT', 'lock_pages_2'), self.on_toggle_lock_pages, icon_key="lock_pages", dot=True,
                                   kind=wx.ITEM_CHECK,
-                                  help="Pages keep their breaks and numbers; extra pages are numbered 12A, 12B ...")
+                                  help=S('UI_TEXT', 'pages_keep_their_breaks_and_numbers_extra'))
         lm.AppendSeparator()
-        mi(lm, "relock_pages", "&Re-lock Pages (make 12A, 12B ... permanent)", self.on_relock_pages,
-           icon_key="relock_pages", help="Pin the page breaks as they are now, keeping the extra A-pages that exist")
-        sub(m, lm, "&Locking", "scene_numbers")
+        mi(lm, "relock_pages", S('UI_TEXT', 're_lock_pages_make_12a_12b_permanent'), self.on_relock_pages,
+           icon_key="relock_pages", help=S('UI_TEXT', 'pin_the_page_breaks_as_they_are'))
+        sub(m, lm, S('UI_TEXT', 'locking'), "scene_numbers")
         om = wx.Menu()
-        mi(om, "omit_scene", "&Omit / Restore Scene", self.on_toggle_omit, "Ctrl+Shift+O", "omit",
-           help="Omit the scene(s) at the caret or in the selection; run again to restore them")
-        mi(om, "restore_all", "&Restore All Omitted Scenes", self.on_restore_all_omitted, "", "restore")
+        mi(om, "omit_scene", S('UI_TEXT', 'omit_restore_scene_2'), self.on_toggle_omit, "Ctrl+Shift+O", "omit",
+           help=S('UI_TEXT', 'omit_the_scene_s_at_the_caret'))
+        mi(om, "restore_all", S('UI_TEXT', 'restore_all_omitted_scenes_2'), self.on_restore_all_omitted, "", "restore")
         om.AppendSeparator()
-        self.thru_item = mi(om, "omit_thru", "Combine Omitted Scenes (&THRU)", self.on_toggle_thru,
+        self.thru_item = mi(om, "omit_thru", S('UI_TEXT', 'combine_omitted_scenes_thru'), self.on_toggle_thru,
                             kind=wx.ITEM_CHECK,
-                            help="Show consecutive omitted scenes as one 'SCENES 12 THRU 14 OMITTED' line, "
-                                 "or as a separate OMITTED line for each scene")
+                            help=S('UI_TEXT', 'show_consecutive_omitted_scenes_as_one_scenes'))
         self.thru_item.Check(True)
-        sub(m, om, "&Omitted Scenes", "omit")
+        sub(m, om, S('UI_TEXT', 'omitted_scenes'), "omit")
         m.AppendSeparator()
         rm = wx.Menu()
-        self.rev_item = mi(rm, "revision", "&Start / Stop Revisions", self.on_toggle_revision, "Ctrl+R", "revision", kind=wx.ITEM_CHECK)
-        mi(rm, "rev_lock", "&Lock Revision && Start Next", self.on_rev_lock, "Ctrl+Shift+K", "rev_lock")
+        self.rev_item = mi(rm, "revision", S('UI_TEXT', 'start_stop_revisions'), self.on_toggle_revision, "Ctrl+R", "revision", kind=wx.ITEM_CHECK)
+        mi(rm, "rev_lock", S('UI_TEXT', 'lock_revision_start_next'), self.on_rev_lock, "Ctrl+Shift+K", "rev_lock")
         rm.AppendSeparator()
-        mi(rm, "rev_color", "Revision &Colour...", self.on_rev_color, "", "rev_color")
-        mi(rm, "rev_mark", "&Mark Selection as Revised", self.on_rev_mark, "", "rev_mark")
-        mi(rm, "rev_unmark", "&Unmark Selection as Revised", self.on_rev_unmark, "", "rev_unmark")
-        mi(rm, "rev_clear", "&Clear All Revision Marks", self.on_rev_clear, "", "rev_clear")
-        sub(m, rm, "&Revisions", "revision")
+        mi(rm, "rev_color", S('UI_TEXT', 'revision_colour'), self.on_rev_color, "", "rev_color")
+        mi(rm, "rev_mark", S('UI_TEXT', 'mark_selection_as_revised'), self.on_rev_mark, "", "rev_mark")
+        mi(rm, "rev_unmark", S('UI_TEXT', 'unmark_selection_as_revised'), self.on_rev_unmark, "", "rev_unmark")
+        mi(rm, "rev_clear", S('UI_TEXT', 'clear_all_revision_marks'), self.on_rev_clear, "", "rev_clear")
+        sub(m, rm, S('UI_TEXT', 'revisions_2'), "revision")
         m.AppendSeparator()
         tg = wx.Menu()
-        self.tag_mode_item = mi(tg, "tag_mode", "Tag &Mode", self.on_toggle_tag_mode, "Ctrl+Shift+G", "tag_mode",
-                                "Pick a tag, then select words or double-click them to tag each one straight away",
+        self.tag_mode_item = mi(tg, "tag_mode", S('UI_TEXT', 'tag_mode_2'), self.on_toggle_tag_mode, "Ctrl+Shift+G", "tag_mode",
+                                S('UI_TEXT', 'pick_a_tag_then_select_words_or'),
                                 kind=wx.ITEM_CHECK)
-        mi(tg, "tag_sel", "&Tag Selection...", self.on_tag_selection, "Ctrl+Alt+T", "tag_sel",
-           "Tag the selected words (a prop, a costume, a vehicle ...) so they can be broken down and reported")
-        mi(tg, "tag_untag", "&Remove Tag", self.on_untag, "", "tag_untag",
-           "Remove the tag from the selected words, or from the tagged words at the caret")
+        mi(tg, "tag_sel", S('UI_TEXT', 'tag_selection'), self.on_tag_selection, "Ctrl+Alt+T", "tag_sel",
+           S('UI_TEXT', 'tag_the_selected_words_a_prop_a'))
+        mi(tg, "tag_untag", S('UI_TEXT', 'remove_tag_2'), self.on_untag, "", "tag_untag",
+           S('UI_TEXT', 'remove_the_tag_from_the_selected_words'))
         tg.AppendSeparator()
-        mi(tg, "tag_next", "&Next Tag", lambda e: self.on_goto_tag(1), "", "tag_next")
-        mi(tg, "tag_prev", "&Previous Tag", lambda e: self.on_goto_tag(-1), "", "tag_prev")
-        self.tag_show_item = mi(tg, "tag_show", "Show Tags in the &Script", self.on_toggle_tags_shown,
-                                icon_key="tag_show", kind=wx.ITEM_CHECK, help="Colour the tagged words on the page (tags never print)")
+        mi(tg, "tag_next", S('UI_TEXT', 'next_tag_2'), lambda e: self.on_goto_tag(1), "", "tag_next")
+        mi(tg, "tag_prev", S('UI_TEXT', 'previous_tag'), lambda e: self.on_goto_tag(-1), "", "tag_prev")
+        self.tag_show_item = mi(tg, "tag_show", S('UI_TEXT', 'show_tags_in_the_script'), self.on_toggle_tags_shown,
+                                icon_key="tag_show", kind=wx.ITEM_CHECK, help=S('UI_TEXT', 'colour_the_tagged_words_on_the_page'))
         self.tag_show_item.Check(bool((self.meta.get("tags") or {}).get("show", True)))
         tg.AppendSeparator()
-        mi(tg, "tag_mgr", "Tag &Manager...", self.on_tag_manager, "", "tag_mgr",
-           "Categories and tags: add, rename, recolour, merge, delete, tag every occurrence")
-        mi(tg, "tag_report", "Tag Re&port", lambda e: self.show_report("tags", "Tag Report"), "", "tag_report",
-           "Every tag, by category and by scene, with scene numbers and pages")
-        sub(m, tg, "&Tags", "tag_mode")
+        mi(tg, "tag_mgr", S('UI_TEXT', 'tag_manager'), self.on_tag_manager, "", "tag_mgr",
+           S('UI_TEXT', 'categories_and_tags_add_rename_recolour_merge'))
+        mi(tg, "tag_report", S('UI_TEXT', 'tag_report'), lambda e: self.show_report("tags", S('UI_TEXT', 'tag_report_2')), "", "tag_report",
+           S('UI_TEXT', 'every_tag_by_category_and_by_scene'))
+        sub(m, tg, S('UI_TEXT', 'tags'), "tag_mode")
         rp = wx.Menu()
-        for key, label in (("cast", "Cast List"), ("sets", "Set List (INT / EXT)"),
-                           ("daynight", "Day / Night Breakdown"), ("scenelist", "Scene List"),
-                           ("stats", "Script Statistics"), ("characters", "Character Report"),
-                           ("scenes", "Scene Report"), ("locations", "Location Report"),
-                           ("notes", "Script Notes Report"), ("cards", "Index Card Report"),
-                           ("tags", "Tag Report"), ("dialogue", "Dialogue by Character"),
-                           ("revisions", "Revision Report")):
+        for key, label in (("cast", "Cast List"), ("sets", S('UI_TEXT', 'set_list_int_ext')),
+                           ("daynight", S('UI_TEXT', 'day_night_breakdown')), ("scenelist", S('UI_TEXT', 'scene_list')),
+                           ("stats", S('UI_TEXT', 'script_statistics')), ("characters", S('UI_TEXT', 'character_report')),
+                           ("scenes", S('UI_TEXT', 'scene_report')), ("locations", S('UI_TEXT', 'location_report')),
+                           ("notes", S('UI_TEXT', 'script_notes_report')), ("cards", S('UI_TEXT', 'index_card_report')),
+                           ("tags", S('UI_TEXT', 'tag_report_2')), ("dialogue", S('UI_TEXT', 'dialogue_by_character')),
+                           ("revisions", S('UI_TEXT', 'revision_report'))):
             mi(rp, "rep:" + key, label, (lambda e, key=key, label=label: self.show_report(key, label)),
                icon_key="rep_" + key)
         rp.AppendSeparator()
-        mi(rp, "rep_export", "Export Reports as &PDF...", self.on_export_reports, "", "pdf",
-           "Cast list, set list, day / night breakdown ... as a PDF of their own")
+        mi(rp, "rep_export", S('UI_TEXT', 'export_reports_as_pdf'), self.on_export_reports, "", "pdf",
+           S('UI_TEXT', 'cast_list_set_list_day_night_breakdown'))
         sub(m, rp, "Re&ports", "report")
         m.AppendSeparator()
-        mi(m, "tr_start", "&Table Read (Start / Stop)", lambda e: self.on_table_read(), "F8", "tr_start",
-           help="Have the script read aloud, a different voice for each character")
-        mi(m, "tr_begin", "Table Read From &Beginning", lambda e: self.on_table_read(from_start=True), icon_key="tr_begin")
-        mi(m, "tr_opts", "Table Read &Options...", lambda e: self.on_table_read_options(), icon_key="tr_opts")
+        mi(m, "tr_start", S('UI_TEXT', 'table_read_start_stop'), lambda e: self.on_table_read(), "F8", "tr_start",
+           help=S('UI_TEXT', 'have_the_script_read_aloud_a_different'))
+        mi(m, "tr_begin", S('UI_TEXT', 'table_read_from_beginning'), lambda e: self.on_table_read(from_start=True), icon_key="tr_begin")
+        mi(m, "tr_opts", S('UI_TEXT', 'table_read_options'), lambda e: self.on_table_read_options(), icon_key="tr_opts")
         mb.Append(m, T("&Production"))
 
         m = wx.Menu()
-        mi(m, "shortcuts", "&Keyboard Shortcuts", self.on_shortcuts, "F1", "help")
-        mi(m, "homepage", "&Homepage", self.on_open_homepage, "", "homepage", help="Open the homepage for Kinowright")
-        mi(m, "dictionaries", "&Download spellcheck dictionaries", self.on_open_dictionaries, "", "dictionaries", help="Open a GitHub repo with dictionaries for the spellchecker")
-        mi(m, "update", "Check for &updates", self.on_open_updates, "", "updates", help="Check for the newest version of Kinowright")
-        mi(m, "about", "&About " + APP_NAME, self.on_about, "", "about", wid=wx.ID_ABOUT)
+        mi(m, "shortcuts", S('UI_TEXT', 'keyboard_shortcuts'), self.on_shortcuts, "F1", "help")
+        mi(m, "homepage", S('UI_TEXT', 'homepage'), self.on_open_homepage, "", "homepage", help=S('UI_TEXT', 'open_the_homepage_for_kinowright'))
+        mi(m, "dictionaries", S('UI_TEXT', 'download_spellcheck_dictionaries'), self.on_open_dictionaries, "", "dictionaries", help=S('UI_TEXT', 'open_a_github_repo_with_dictionaries_for'))
+        mi(m, "update", S('UI_TEXT', 'check_for_updates'), self.on_open_updates, "", "updates", help=S('UI_TEXT', 'check_for_the_newest_version_of_kinowright'))
+        mi(m, "about", S('UI_TEXT', 'about') + APP_NAME, self.on_about, "", "about", wid=wx.ID_ABOUT)
         mb.Append(m, T("&Help"))
         self._fill_format_menu()
         self._install_menubar(mb)
@@ -13137,57 +13121,57 @@ class MainFrame(wx.Frame):
 
         def add(key, label, icon_key=None, kind="tool"):
             cat[key] = (label, icon_key or key, kind)
-        for k, lbl in (("new", "New"), ("open", "Open"), ("save", "Save")):
+        for k, lbl in (("new", S('UI_TEXT', 'new_2')), ("open", S('UI_TEXT', 'open_2')), ("save", S('UI_TEXT', 'save_2'))):
             add(k, lbl)
-        add("exp_pdf", "Export PDF", "pdf")
-        add("print", "Print / Preview")
-        for k, lbl in (("undo", "Undo"), ("redo", "Redo"), ("cut", "Cut"), ("copy", "Copy"), ("paste", "Paste"),
-                       ("find", "Find"), ("replace", "Replace")):
+        add("exp_pdf", S('UI_TEXT', 'export_pdf'), "pdf")
+        add("print", S('UI_TEXT', 'print_preview_2'))
+        for k, lbl in (("undo", S('UI_TEXT', 'undo')), ("redo", S('UI_TEXT', 'redo')), ("cut", S('UI_TEXT', 'cut')), ("copy", S('UI_TEXT', 'copy_2')), ("paste", "Paste"),
+                       ("find", S('UI_TEXT', 'find_2')), ("replace", S('UI_TEXT', 'replace'))):
             add(k, lbl)
-        add(TOOLBAR_CHOICE, "Element type drop-down", None, "choice")
-        add("dual", "Dual Dialogue", kind="check")
-        for key, label in (("left", "Align Left"), ("center", "Align Center"),
-                           ("right", "Align Right"), ("justify", "Justify")):
+        add(TOOLBAR_CHOICE, S('UI_TEXT', 'element_type_drop_down'), None, "choice")
+        add("dual", S('UI_TEXT', 'dual_dialogue'), kind="check")
+        for key, label in (("left", S('UI_TEXT', 'align_left')), ("center", S('UI_TEXT', 'align_center')),
+                           ("right", S('UI_TEXT', 'align_right')), ("justify", S('UI_TEXT', 'justify'))):
             add("align:" + key, label, "align_" + key, "radio")
-        for k, lbl in (("bold", "Bold"), ("italic", "Italic"), ("underline", "Underline"), ("strike", "Strikethrough")):
+        for k, lbl in (("bold", S('UI_TEXT', 'bold_2')), ("italic", S('UI_TEXT', 'italic_2')), ("underline", S('UI_TEXT', 'underline_2')), ("strike", S('UI_TEXT', 'strikethrough_2'))):
             add(k, lbl, kind="check")
-        add("text_color", "Text Color", None, "fg")
-        add("highlight", "Highlight", None, "bg")
-        for k, lbl in (("scene_up", "Move Scene Up"), ("scene_down", "Move Scene Down"),
-                       ("note_edit", "Add / Edit Script Note"), ("note_prev", "Previous Note"),
-                       ("note_next", "Next Note"), ("note_list", "Script Notes List")):
+        add("text_color", S('UI_TEXT', 'text_color'), None, "fg")
+        add("highlight", S('UI_TEXT', 'highlight'), None, "bg")
+        for k, lbl in (("scene_up", S('UI_TEXT', 'move_scene_up_2')), ("scene_down", S('UI_TEXT', 'move_scene_down_2')),
+                       ("note_edit", S('UI_TEXT', 'add_edit_script_note_2')), ("note_prev", S('UI_TEXT', 'previous_note_2')),
+                       ("note_next", S('UI_TEXT', 'next_note_2')), ("note_list", S('UI_TEXT', 'script_notes_list_2'))):
             add(k, lbl)
         for key, label, _hint in VIEW_MODES:
-            add("view:" + key, label.replace("&", "") + (" View" if key == "normal" else ""), "view_" + key, "radio")
-        add("navigator", "Scene Navigator", kind="check")
-        add("revision", "Revision Mode", kind="check")
-        add("title_page", "Title Page", kind="check")
-        add("rep:stats", "Script Statistics", "rep_stats")
-        for k, lbl, ik in (("rev_lock", "Lock Revision and Start Next", "rev_lock"),
-                           ("rev_color", "Revision Colour", "rev_color"),
-                           ("rev_mark", "Mark Selection as Revised", "rev_mark"),
-                           ("rev_unmark", "Unmark Selection as Revised", "rev_unmark"),
-                           ("rev_clear", "Clear All Revision Marks", "rev_clear"),
-                           ("lock_scenes", "Lock Scene Numbers", "lock_scenes"),
-                           ("lock_pages", "Lock Pages", "lock_pages"),
-                           ("relock_pages", "Re-lock Pages", "relock_pages"),
-                           ("omit_scene", "Omit / Restore Scene", "omit"),
-                           ("restore_all", "Restore All Omitted Scenes", "restore"),
-                           ("omit_thru", "Combine Omitted Scenes (THRU)", "thru"),
-                           ("tag_mode", "Tag Mode", "tag_mode"),
-                           ("tag_sel", "Tag Selection", "tag_sel"),
-                           ("tag_untag", "Remove Tag", "tag_untag"),
-                           ("tag_prev", "Previous Tag", "tag_prev"),
-                           ("tag_next", "Next Tag", "tag_next"),
-                           ("tag_mgr", "Tag Manager", "tag_mgr"),
+            add("view:" + key, label.replace("&", "") + (S('UI_TEXT', 'view_2') if key == "normal" else ""), "view_" + key, "radio")
+        add("navigator", S('UI_TEXT', 'scene_navigator_2'), kind="check")
+        add("revision", S('UI_TEXT', 'revision_mode'), kind="check")
+        add("title_page", S('UI_TEXT', 'title_page'), kind="check")
+        add("rep:stats", S('UI_TEXT', 'script_statistics'), "rep_stats")
+        for k, lbl, ik in (("rev_lock", S('UI_TEXT', 'lock_revision_and_start_next'), "rev_lock"),
+                           ("rev_color", S('UI_TEXT', 'revision_colour_2'), "rev_color"),
+                           ("rev_mark", S('UI_TEXT', 'mark_selection_as_revised_2'), "rev_mark"),
+                           ("rev_unmark", S('UI_TEXT', 'unmark_selection_as_revised_2'), "rev_unmark"),
+                           ("rev_clear", S('UI_TEXT', 'clear_all_revision_marks_2'), "rev_clear"),
+                           ("lock_scenes", S('UI_TEXT', 'lock_scene_numbers_2'), "lock_scenes"),
+                           ("lock_pages", S('UI_TEXT', 'lock_pages'), "lock_pages"),
+                           ("relock_pages", S('UI_TEXT', 're_lock_pages'), "relock_pages"),
+                           ("omit_scene", S('UI_TEXT', 'omit_restore_scene_3'), "omit"),
+                           ("restore_all", S('UI_TEXT', 'restore_all_omitted_scenes_4'), "restore"),
+                           ("omit_thru", S('UI_TEXT', 'combine_omitted_scenes_thru_2'), "thru"),
+                           ("tag_mode", S('UI_TEXT', 'tag_mode'), "tag_mode"),
+                           ("tag_sel", S('UI_TEXT', 'tag_selection_2'), "tag_sel"),
+                           ("tag_untag", S('UI_TEXT', 'remove_tag_3'), "tag_untag"),
+                           ("tag_prev", S('UI_TEXT', 'previous_tag_2'), "tag_prev"),
+                           ("tag_next", S('UI_TEXT', 'next_tag'), "tag_next"),
+                           ("tag_mgr", S('UI_TEXT', 'tag_manager_2'), "tag_mgr"),
                            ("rep:cast", "Cast List", "rep_cast"),
-                           ("rep:sets", "Set List (INT / EXT)", "rep_sets"),
-                           ("rep:daynight", "Day / Night Breakdown", "rep_daynight"),
-                           ("rep:scenelist", "Scene List", "rep_scenelist"),
-                           ("rep_export", "Export Reports as PDF", "pdf"),
-                           ("tr_start", "Table Read (Start / Stop)", "tr_start"),
-                           ("tr_begin", "Table Read From Beginning", "tr_begin"),
-                           ("tr_opts", "Table Read Options", "tr_opts")):
+                           ("rep:sets", S('UI_TEXT', 'set_list_int_ext'), "rep_sets"),
+                           ("rep:daynight", S('UI_TEXT', 'day_night_breakdown'), "rep_daynight"),
+                           ("rep:scenelist", S('UI_TEXT', 'scene_list'), "rep_scenelist"),
+                           ("rep_export", S('UI_TEXT', 'export_reports_as_pdf_2'), "pdf"),
+                           ("tr_start", S('UI_TEXT', 'table_read_start_stop_2'), "tr_start"),
+                           ("tr_begin", S('UI_TEXT', 'table_read_from_beginning_2'), "tr_begin"),
+                           ("tr_opts", S('UI_TEXT', 'table_read_options_2'), "tr_opts")):
             add(k, lbl, ik, "check" if k in ("lock_scenes", "lock_pages", "omit_thru") else "tool")
         for key, (label, ik, kind) in getattr(self, "menu_tools", {}).items():
             if key not in cat and key in self.ids and not key.startswith(("meta:", "el:")):
@@ -13384,8 +13368,8 @@ class MainFrame(wx.Frame):
 
     def _toolbar_context_menu(self):
         menu = wx.Menu()
-        a = menu.Append(wx.ID_ANY, "Customize Toolbar...")
-        b = menu.Append(wx.ID_ANY, "Reset Toolbar to Default")
+        a = menu.Append(wx.ID_ANY, S('UI_TEXT', 'customize_toolbar_3'))
+        b = menu.Append(wx.ID_ANY, S('UI_TEXT', 'reset_toolbar_to_default'))
         self.Bind(wx.EVT_MENU, lambda e: wx.CallAfter(self.on_customize_toolbar), a)
         self.Bind(wx.EVT_MENU, lambda e: wx.CallAfter(self._save_toolbar_layout, list(TOOLBAR_DEFAULT)), b)
         self.PopupMenu(menu)
@@ -13547,9 +13531,9 @@ class MainFrame(wx.Frame):
             menu.Append(it)
             self.Bind(wx.EVT_MENU, lambda e, hexc=hexc: self.apply_color(kind, hexc), it)
         menu.AppendSeparator()
-        more = menu.Append(wx.ID_ANY, "More Colors...")
+        more = menu.Append(wx.ID_ANY, S('UI_TEXT', 'more_colors'))
         self.Bind(wx.EVT_MENU, lambda e: self.pick_custom_color(kind), more)
-        none = menu.Append(wx.ID_ANY, "Automatic" if kind == "fg" else "No Highlight")
+        none = menu.Append(wx.ID_ANY, S('UI_TEXT', 'automatic') if kind == "fg" else S('UI_TEXT', 'no_highlight'))
         self.Bind(wx.EVT_MENU, lambda e: self.apply_color(kind, None), none)
         return menu
 
@@ -13615,8 +13599,8 @@ class MainFrame(wx.Frame):
         return self.restrictions is None or bool(self.restrictions.get(perm))
 
     def deny(self, what="", box=False):
-        msg = (f"The author of this script has not allowed {what}." if what
-               else "This script is a read-only file.")
+        msg = (S('UI_TEXT', 'the_author_of_this_script_has_not', what=what) if what
+               else S('UI_TEXT', 'this_script_is_a_read_only_file'))
         self.SetStatusText(msg, 0)
         wx.Bell()
         if box:
@@ -13624,7 +13608,7 @@ class MainFrame(wx.Frame):
 
     def guard_edit(self):
         if self.restrictions is not None:
-            raise sc.ReadOnlyError("This script is a read-only file - it cannot be changed.")
+            raise sc.ReadOnlyError(S('UI_TEXT', 'this_script_is_a_read_only_file_2'))
 
     _MENU_PERMS = {"copy": "copy", "save_as": "save_as", "save_template": "save_as", "print": "print",
                    "exp_pdf": "export", "exp_fdx": "export", "exp_fountain": "export", "exp_html": "export",
@@ -13672,9 +13656,9 @@ class MainFrame(wx.Frame):
                 si.Check(is_sub)
         omit = self.view.is_omitted_pos()
         rev = el.rev
-        text = sc.label(el.kind) + ("  [DUAL]" if self.view.dual_state() else "") + ("  [OMITTED]" if omit else "") + (f"  (rev: {sc.rev_name(rev)})" if rev else "")
+        text = sc.label(el.kind) + ("  [DUAL]" if self.view.dual_state() else "") + ("  [OMITTED]" if omit else "") + (S('UI_TEXT', 'rev_v0_2', v0=sc.rev_name(rev)) if rev else "")
         if self.revision_mode:
-            text += f"  [REV: {sc.rev_name(sc.rev_active(self.meta))}]"
+            text += S('UI_TEXT', 'rev_v0', v0=sc.rev_name(sc.rev_active(self.meta)))
         self.SetStatusText(text, 1)
 
         res = self.view._find_caret_line(self.view.caret)
@@ -13695,9 +13679,9 @@ class MainFrame(wx.Frame):
         if "scene" in keys:
             n = len(self._scene_el_idx)
             cur = bisect.bisect_right(self._scene_el_idx, ei)
-            self._status_set("scene", f"Scene {cur} / {n}" if n else "No scenes")
+            self._status_set("scene", S('UI_TEXT', 'scene_cur_n', cur=cur, n=n) if n else S('UI_TEXT', 'no_scenes'))
         if "position" in keys:
-            self._status_set("position", f"Para {ei + 1} / {len(els)}, Col {self.view.caret[1] + 1}")
+            self._status_set("position", S('UI_TEXT', 'para_v0_v1_col_v2', v0=ei + 1, v1=len(els), v2=self.view.caret[1] + 1))
         if "selection" in keys:
             text = ""
             try:
@@ -13708,12 +13692,12 @@ class MainFrame(wx.Frame):
                     else:
                         n = (len(els[a[0]].text) - a[1] + 1 + b[1]
                              + sum(len(els[i].text) + 1 for i in range(a[0] + 1, b[0])))
-                    text = f"Selected: {n:,} chars"
+                    text = S('UI_TEXT', 'selected_n_chars', n=n)
             except Exception:
                 text = ""
             self._status_set("selection", text)
         if "runtime" in keys:
-            self._status_set("runtime", "Runtime ~%s" % (f"{total_pg} min" if total_pg < 60
+            self._status_set("runtime", S('UI_TEXT', 'runtime_s') % (f"{total_pg} min" if total_pg < 60
                                                          else f"{total_pg // 60}h {total_pg % 60:02d}m"))
 
     def _status_misc(self):
@@ -13721,14 +13705,14 @@ class MainFrame(wx.Frame):
         if not self.statusbar or not keys:
             return
         if "zoom" in keys:
-            self._status_set("zoom", f"Zoom {int(round(self.view.zoom * 100))}%")
+            self._status_set("zoom", S('UI_TEXT', 'zoom_v0', v0=int(round(self.view.zoom * 100))))
         if "save" in keys:
-            self._status_set("save", "Modified" if self.view.is_modified() else "Saved")
+            self._status_set("save", S('UI_TEXT', 'modified') if self.view.is_modified() else S('UI_TEXT', 'saved'))
         if "format" in keys:
             self._status_set("format", str(self.meta.get("script_format", sc.DEFAULT_FORMAT)))
         if "revision" in keys:
-            self._status_set("revision", ("Revision: " + sc.rev_name(sc.rev_active(self.meta)))
-                             if self.revision_mode else "Revisions off")
+            self._status_set("revision", (S('UI_TEXT', 'revision') + sc.rev_name(sc.rev_active(self.meta)))
+                             if self.revision_mode else S('UI_TEXT', 'revisions_off'))
         if "clock" in keys:
             self._status_set("clock", time.strftime("%H:%M"))
 
@@ -14012,14 +13996,14 @@ class MainFrame(wx.Frame):
                 lb.SetSelection(i)
         name = self._cast_names[i] if 0 <= i < len(self._cast_names) else None
         menu = wx.Menu()
-        it = menu.Append(wx.ID_ANY, "&Tune In to " + name.replace("&", "&&") if name else "&Tune In")
+        it = menu.Append(wx.ID_ANY, S('UI_TEXT', 'tune_in_to') + name.replace("&", "&&") if name else S('UI_TEXT', 'tune_in'))
         it.Enable(name is not None)
         self.Bind(wx.EVT_MENU, lambda e: self.tune_in(name), it)
-        it = menu.Append(wx.ID_ANY, "Tune &Out")
+        it = menu.Append(wx.ID_ANY, S('UI_TEXT', 'tune_out'))
         it.Enable(bool(self.view.tuned_char))
         self.Bind(wx.EVT_MENU, lambda e: self.tune_out(), it)
         menu.AppendSeparator()
-        it = menu.Append(wx.ID_ANY, "&Go to Next Cue")
+        it = menu.Append(wx.ID_ANY, S('UI_TEXT', 'go_to_next_cue'))
         it.Enable(name is not None)
         self.Bind(wx.EVT_MENU, lambda e: self.on_tab_select(lb, i, False), it)
         lb.PopupMenu(menu)
@@ -14110,19 +14094,19 @@ class MainFrame(wx.Frame):
                 for s in sugg:
                     add(menu, s.replace("&", "&&"), lambda s=s: v.replace_range(sei, sa, sb, s, "Spelling"))
                 if not sugg:
-                    add(menu, "(no suggestions)", lambda: None, False)
+                    add(menu, S('UI_TEXT', 'no_suggestions'), lambda: None, False)
                 menu.AppendSeparator()
-                add(menu, "Ignore All", lambda: (self.speller.ignore(sw), v.spell_changed()))
-                add(menu, "Add to Dictionary", lambda: (self.speller.add(sw), v.spell_changed()))
+                add(menu, S('UI_TEXT', 'ignore_all'), lambda: (self.speller.ignore(sw), v.spell_changed()))
+                add(menu, S('UI_TEXT', 'add_to_dictionary_2'), lambda: (self.speller.add(sw), v.spell_changed()))
                 menu.AppendSeparator()
 
         sel = v.has_selection()
         add(menu, "Cu&t\tCtrl+X", v.cut, sel)
         add(menu, "&Copy\tCtrl+C", v.copy, sel)
         add(menu, "&Paste\tCtrl+V", v.paste, v.can_paste())
-        add(menu, "Select &All\tCtrl+A", v.select_all)
+        add(menu, S('UI_TEXT', 'select_all_ctrl_a'), v.select_all)
         menu.AppendSeparator()
-        add(menu, "&Tag Selection...\tCtrl+Alt+T", self.on_tag_selection, sel and self.menu_allowed("tag_sel"))
+        add(menu, S('UI_TEXT', 'tag_selection_ctrl_alt_t'), self.on_tag_selection, sel and self.menu_allowed("tag_sel"))
         tagged = v.tag_spans_at_caret()
         if tagged:
             tb = self.meta.get("tags") or {}
@@ -14131,7 +14115,7 @@ class MainFrame(wx.Frame):
                 t = sc.tag_item(tb, sp[2]) if tb.get("items") is not None else None
                 if t and t["name"] not in names:
                     names.append(t["name"])
-            add(menu, ("Remove Tag \"%s\"" if len(names) == 1 else "Remove Tags (%s)") % ", ".join(names).replace("&", "&&"),
+            add(menu, (S('UI_TEXT', 'remove_tag_s') if len(names) == 1 else S('UI_TEXT', 'remove_tags_s')) % ", ".join(names).replace("&", "&&"),
                 self.on_untag, self.menu_allowed("tag_untag"))
         menu.AppendSeparator()
 
@@ -14149,34 +14133,34 @@ class MainFrame(wx.Frame):
         fm.AppendSeparator()
         am = wx.Menu()
         cur = sc.eff_align(el)
-        for key, label in (("left", "&Left"), ("center", "&Center"), ("right", "&Right"), ("justify", "&Justify")):
+        for key, label in (("left", S('UI_TEXT', 'left_2')), ("center", S('UI_TEXT', 'center_2')), ("right", S('UI_TEXT', 'right_2')), ("justify", S('UI_TEXT', 'justify_2'))):
             add(am, label, lambda key=key: v.set_align(key), True, cur == key, radio=True)
         am.AppendSeparator()
-        add(am, "&Default for Element Type", lambda: v.set_align(None))
+        add(am, S('UI_TEXT', 'default_for_element_type'), lambda: v.set_align(None))
         fm.AppendSubMenu(am, T("&Alignment"))
         fm.AppendSubMenu(self.make_color_menu("fg"), T("Text &Color"))
         fm.AppendSubMenu(self.make_color_menu("bg"), T("&Highlight"))
         menu.AppendSubMenu(fm, T("&Format"))
-        add(menu, "Dual &Dialogue", v.toggle_dual, True, v.dual_state())
+        add(menu, S('UI_TEXT', 'dual_dialogue_2'), v.toggle_dual, True, v.dual_state())
         menu.AppendSeparator()
 
         has_note = bool(el.note.strip())
-        add(menu, "Edit Script &Note..." if has_note else "Add Script &Note...", self.edit_note)
+        add(menu, S('UI_TEXT', 'edit_script_note') if has_note else S('UI_TEXT', 'add_script_note'), self.edit_note)
         if has_note:
-            add(menu, "Delete Script Note", self.delete_note)
+            add(menu, S('UI_TEXT', 'delete_script_note_2'), self.delete_note)
         head = self._scene_head_at(ei)
-        add(menu, "Scene S&ynopsis...", self.edit_synopsis, head is not None)
-        add(menu, "Index Cards...", self.show_cards)
+        add(menu, S('UI_TEXT', 'scene_synopsis_3'), self.edit_synopsis, head is not None)
+        add(menu, S('UI_TEXT', 'index_cards_4'), self.show_cards)
         spk = v.speaker_at(ei)
         if v.tuned_char:
-            add(menu, "Tune &Out of " + v.tuned_char.replace("&", "&&"), self.tune_out)
+            add(menu, S('UI_TEXT', 'tune_out_of') + v.tuned_char.replace("&", "&&"), self.tune_out)
         if spk and spk != v.tuned_char:
-            add(menu, "Tune &In to " + spk.replace("&", "&&"), lambda: self.tune_in(spk))
+            add(menu, S('UI_TEXT', 'tune_in_to_2') + spk.replace("&", "&&"), lambda: self.tune_in(spk))
         menu.AppendSeparator()
         omitted = v.is_omitted_pos()
-        add(menu, "&Restore Scene" if omitted else "&Omit Scene", lambda: self.on_toggle_omit(None), head is not None)
-        add(menu, "Move Scene &Up", lambda: self.move_scene(-1), head is not None)
-        add(menu, "Move Scene &Down", lambda: self.move_scene(1), head is not None)
+        add(menu, S('UI_TEXT', 'restore_scene') if omitted else S('UI_TEXT', 'omit_scene'), lambda: self.on_toggle_omit(None), head is not None)
+        add(menu, S('UI_TEXT', 'move_scene_up'), lambda: self.move_scene(-1), head is not None)
+        add(menu, S('UI_TEXT', 'move_scene_down'), lambda: self.move_scene(1), head is not None)
         add(menu, S('DIALOG_LABELS', 'editor_add_sub_scene'), self.on_add_subscene, head is not None)
         add(menu, S('DIALOG_LABELS', 'editor_make_main_scene') if (head is not None and v.elements[head].sub) else S('DIALOG_LABELS', 'editor_make_sub_scene'),
             self.on_toggle_subscene, head is not None)
@@ -14261,19 +14245,19 @@ class MainFrame(wx.Frame):
             items.append(it)
 
         has = head is not None
-        add("&Go to Scene", "goto", has)
+        add(S('UI_TEXT', 'go_to_scene'), "goto", has)
         menu.AppendSeparator()
-        add("Move Scene &Up", "up", has and i > 0, "scene_up")
-        add("Move Scene &Down", "down", has and i < n - 1, "scene_down")
+        add(S('UI_TEXT', 'move_scene_up'), "up", has and i > 0, "scene_up")
+        add(S('UI_TEXT', 'move_scene_down'), "down", has and i < n - 1, "scene_down")
         menu.AppendSeparator()
-        add("Scene &Synopsis...", "synopsis", has)
+        add(S('UI_TEXT', 'scene_synopsis_2'), "synopsis", has)
         menu.AppendSeparator()
-        add("&Restore Scene" if omitted else "&Omit Scene", "omit", has)
-        add("Restore &All Omitted Scenes", "restore_all", any_omitted)
-        add("Combine Omitted Scenes (&THRU)", "thru", True, check=sc.omit_thru(self.meta))
+        add(S('UI_TEXT', 'restore_scene') if omitted else S('UI_TEXT', 'omit_scene'), "omit", has)
+        add(S('UI_TEXT', 'restore_all_omitted_scenes_3'), "restore_all", any_omitted)
+        add(S('UI_TEXT', 'combine_omitted_scenes_thru'), "thru", True, check=sc.omit_thru(self.meta))
         menu.AppendSeparator()
-        add("D&uplicate Scene", "dup", has)
-        add("De&lete Scene", "del", has)
+        add(S('UI_TEXT', 'duplicate_scene_3'), "dup", has)
+        add(S('UI_TEXT', 'delete_scene_4'), "del", has)
         self.nav.PopupMenu(menu, pt)
         menu.Destroy()
 
@@ -14576,11 +14560,11 @@ class MainFrame(wx.Frame):
         bar = getattr(self, "tabbar", None)
         if bar is not None:
             bar.refresh()
-        name = os.path.basename(self.path) if self.path else "Untitled"
+        name = os.path.basename(self.path) if self.path else S('UI_TEXT', 'untitled')
         star = "*" if self.view.is_modified() else ""
         rev = ""
         if self.revision_mode:
-            rev = f"  [Revision: {sc.rev_name(sc.rev_active(self.meta))}]"
+            rev = S('UI_TEXT', 'revision_v0', v0=sc.rev_name(sc.rev_active(self.meta)))
         fmt = "" if self.meta.get("script_format", sc.DEFAULT_FORMAT) == sc.DEFAULT_FORMAT \
             else f"  [{self.meta.get('script_format')}]"
         lock = "  [protected]" if self.file_password else ""
@@ -14638,7 +14622,7 @@ class MainFrame(wx.Frame):
     def on_toggle_suggest(self, evt):
         self.suggest_on = not self.suggest_on
         self.suggest_item.Check(self.suggest_on)
-        self.config.WriteBool("Suggest", self.suggest_on)
+        self.config.WriteBool(S('UI_TEXT', 'suggest'), self.suggest_on)
         self.config.Flush()
         if not self.suggest_on:
             self.hide_suggest()
@@ -14807,7 +14791,7 @@ class MainFrame(wx.Frame):
         ei = self.view.caret[0]
         el = self.view.elements[ei]
         re_to = item[3] if len(item) > 3 else len(el.text)
-        self.view.replace_range(ei, rs, re_to, label + suffix, "Suggestion")
+        self.view.replace_range(ei, rs, re_to, label + suffix, S('UI_TEXT', 'suggestion'))
         safe_focus(self.view)
         self.sync_ui()
         self.schedule_suggest()
@@ -14901,10 +14885,10 @@ class MainFrame(wx.Frame):
     def confirm_discard(self):
         if not self.view.is_modified():
             return True
-        name = os.path.basename(self.path) if self.path else "Untitled"
+        name = os.path.basename(self.path) if self.path else S('UI_TEXT', 'untitled')
         dlg = wx.MessageDialog(self, S('DIALOG_MESSAGES', 'save_changes_to', name=name), APP_NAME,
                                wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
-        dlg.SetYesNoCancelLabels("&Save", "&Don't Save", "Cancel")
+        dlg.SetYesNoCancelLabels(S('UI_TEXT', 'save'), S('UI_TEXT', 'don_t_save'), S('UI_TEXT', 'cancel'))
         r = dlg.ShowModal()
         dlg.Destroy()
         if r == wx.ID_YES:
@@ -14952,13 +14936,13 @@ class MainFrame(wx.Frame):
 
     def on_save_template(self, evt=None):
         if not self.can("save_as"):
-            return self.deny("saving it as a template", box=True)
+            return self.deny(S('UI_TEXT', 'saving_it_as_a_template'), box=True)
         self.view._flush_sessions()
         if not sc.TEMPLATES_DIR:
             wx.MessageBox(S('DIALOG_MESSAGES', 'there_is_no_folder_for_templates_on_this'), APP_NAME, wx.ICON_ERROR)
             return
         cur = sc.get_format(self.meta.get("script_format", sc.DEFAULT_FORMAT))
-        default = (self.meta.get("title") or "").strip() or (cur["name"] if cur else "My Template")
+        default = (self.meta.get("title") or "").strip() or (cur["name"] if cur else S('UI_TEXT', 'my_template'))
         with TemplateInfoDialog(self, default) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -14981,7 +14965,7 @@ class MainFrame(wx.Frame):
         self.SetStatusText(S('STATUS_TEXT', 'template_saved_file_new_from_template', name=name), 0)
 
     def on_import_template(self, evt=None):
-        wild = f"Kinowright templates (*{sc.TEMPLATE_EXT})|*{sc.TEMPLATE_EXT}|All files|*.*"
+        wild = S('UI_TEXT', 'kinowright_templates_v0_v1_all_files', v0=sc.TEMPLATE_EXT, v1=sc.TEMPLATE_EXT)
         with wx.FileDialog(self, S('DIALOG_TITLES', 'import_template'), wildcard=wild,
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST | wx.FD_MULTIPLE) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
@@ -15030,11 +15014,7 @@ class MainFrame(wx.Frame):
             self.open_path(arg)
 
     def on_open(self, evt):
-        wild = ("Scripts (*.kwx;*.osf;*.fdx;*.fountain;*.txt;*.template;*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein)|"
-                "*.kwx;*.osf;*.fdx;*.fountain;*.txt;*.template;*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein|"
-                "Imported formats (*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein)|*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein|"
-                "Kinowright XML (*.kwx)|*.kwx|Kinowright template (*.kinowright.template)|*.kinowright.template|Open Screenplay Format (*.osf)|*.osf|Final Draft XML (*.fdx)|*.fdx|"
-                "Fountain / text (*.fountain;*.txt)|*.fountain;*.txt|All files|*.*")
+        wild = (S('UI_TEXT', 'scripts_kwx_osf_fdx_fountain_txt_template'))
         with wx.FileDialog(self, S('DIALOG_TITLES', 'open_script'), wildcard=wild, style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dlg:
             if dlg.ShowModal() == wx.ID_OK:
                 self.open_path(dlg.GetPath(), checked=True)
@@ -15097,7 +15077,7 @@ class MainFrame(wx.Frame):
         if not sc.is_protected(path):
             xml, els, meta, perms = sc.load_native_ex(path)
             return xml, els, meta, None, perms
-        msg = "This script is password protected.\n\nPassword:"
+        msg = S('UI_TEXT', 'this_script_is_password_protected_password')
         for _ in range(5):
             with wx.PasswordEntryDialog(self, msg, os.path.basename(path)) as dlg:
                 theme_dialog(dlg, self)
@@ -15108,8 +15088,8 @@ class MainFrame(wx.Frame):
                 xml, els, meta, perms = sc.load_native_ex(path, pw)
                 return xml, els, meta, pw, perms
             except sc.WrongPassword:
-                msg = "That password is not right. Try again:"
-        raise ValueError("Too many wrong passwords.")
+                msg = S('UI_TEXT', 'that_password_is_not_right_try_again')
+        raise ValueError(S('UI_TEXT', 'too_many_wrong_passwords'))
 
     def load_elements(self, els, meta):
         self.path = None
@@ -15174,19 +15154,19 @@ class MainFrame(wx.Frame):
         self.sync_ui()
         if saved:
             self._restart_autosave()
-        msg = "Saved %d script%s" % (saved, "" if saved == 1 else "s") if saved else "Nothing to save"
+        msg = S('UI_TEXT', 'saved_d_script_s') % (saved, "" if saved == 1 else "s") if saved else S('UI_TEXT', 'nothing_to_save')
         if skipped:
-            msg += " (%d read-only skipped)" % skipped
+            msg += S('UI_TEXT', 'd_read_only_skipped') % skipped
         self.SetStatusText(msg, 0)
 
     def on_save_as(self, evt):
         ro = self.restrictions
         if ro is not None and not ro.get("save_as"):
-            self.deny("saving a copy of it", box=True)
+            self.deny(S('UI_TEXT', 'saving_a_copy_of_it'), box=True)
             return False
-        name = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or "Untitled")
+        name = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or S('UI_TEXT', 'untitled'))
         with wx.FileDialog(self, S('DIALOG_TITLES', 'save_script'), defaultFile=name + NATIVE_EXT,
-                           wildcard="Kinowright XML (*.kwx)|*.kwx|Open Screenplay Format (*.osf)|*.osf",
+                           wildcard=S('UI_TEXT', 'kinowright_xml_kwx_kwx_open_screenplay_format'),
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return False
@@ -15323,12 +15303,12 @@ class MainFrame(wx.Frame):
                     info = json.load(fh)
             except Exception:
                 info = {}
-            found.append((base, info.get("name") or "Untitled", info.get("path") or ""))
+            found.append((base, info.get("name") or S('UI_TEXT', 'untitled'), info.get("path") or ""))
         if not found:
             return False
         lines = "\n".join("  \u2022 " + n + ((" (" + p + ")") if p else "") for _b, n, p in found)
         dlg = wx.MessageDialog(self, S('DIALOG_MESSAGES', 'did_not_close_properly_last_time_these') % (APP_NAME, lines), S('DIALOG_TITLES', 'recover_unsaved_work'), wx.YES_NO | wx.ICON_QUESTION)
-        dlg.SetYesNoLabels("&Recover", "&Discard")
+        dlg.SetYesNoLabels(S('UI_TEXT', 'recover'), S('UI_TEXT', 'discard'))
         r = dlg.ShowModal()
         dlg.Destroy()
         for base, name, _p in found:
@@ -15445,13 +15425,13 @@ class MainFrame(wx.Frame):
         self.tabbar.refresh()
 
     IMPORT_WILD = {
-        "fdx": "Final Draft (*.fdx)|*.fdx",
-        "fountain": "Fountain / text (*.fountain;*.txt)|*.fountain;*.txt|All|*.*",
-        "celtx": "Celtx (*.celtx)|*.celtx", "highland": "Highland (*.highland)|*.highland",
-        "html": "HTML (*.html;*.htm)|*.html;*.htm", "docx": "Word (*.docx)|*.docx", "odt": "OpenDocument (*.odt)|*.odt", "rtf": "Rich Text (*.rtf)|*.rtf",
-        "pdf": "Screenplay PDF (*.pdf)|*.pdf",
-        "scriv": "Scrivener project (*.scriv;*.scrivx)|*.scriv;*.scrivx",
-        "sbx": "StudioBinder (*.sbx)|*.sbx", "fadein": "Fade In (*.fadein)|*.fadein",
+        "fdx": S('UI_TEXT', 'final_draft_fdx_fdx'),
+        "fountain": S('UI_TEXT', 'fountain_text_fountain_txt_fountain_txt_all'),
+        "celtx": S('UI_TEXT', 'celtx_celtx_celtx'), "highland": S('UI_TEXT', 'highland_highland_highland'),
+        "html": S('UI_TEXT', 'html_html_htm_html_htm'), "docx": S('UI_TEXT', 'word_docx_docx'), "odt": "OpenDocument (*.odt)|*.odt", "rtf": S('UI_TEXT', 'rich_text_rtf_rtf'),
+        "pdf": S('UI_TEXT', 'screenplay_pdf_pdf_pdf'),
+        "scriv": S('UI_TEXT', 'scrivener_project_scriv_scrivx_scriv_scrivx'),
+        "sbx": "StudioBinder (*.sbx)|*.sbx", "fadein": S('UI_TEXT', 'fade_in_fadein_fadein'),
     }
 
     def import_file(self, which):
@@ -15469,7 +15449,7 @@ class MainFrame(wx.Frame):
     def export_as(self, label, ext, builder, suffix="", note=""):
         if not self.can("export"):
             return self.deny("exporting it", box=True)
-        base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or "Untitled")
+        base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or S('UI_TEXT', 'untitled'))
         with wx.FileDialog(self, S('DIALOG_TITLES', 'export', label=label), defaultFile=base + suffix + ext,
                            wildcard=f"{label} (*{ext})|*{ext}", style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
@@ -15525,14 +15505,14 @@ class MainFrame(wx.Frame):
                 return
             opts = dlg.values()
         self._pdf_prefs = dict(self._pdf_prefs, reports=opts["reports"])
-        self.export_as("Reports PDF", ".pdf", lambda: self.pdf_bytes(None, **opts["build"]), suffix=" - Reports")
+        self.export_as(S('UI_TEXT', 'reports_pdf'), ".pdf", lambda: self.pdf_bytes(None, **opts["build"]), suffix=S('UI_TEXT', 'reports_2'))
 
     def on_page_setup(self, evt=None):
         with PageSetupDialog(self, self.meta) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             vals = dlg.values()
-        with self.view.undoable("Page setup"):
+        with self.view.undoable(S('UI_TEXT', 'page_setup_2')):
             self.meta.update(vals)
             sc.apply_meta_format(self.meta, remember=False)
             if self.meta.get("pages_locked"):
@@ -15545,7 +15525,7 @@ class MainFrame(wx.Frame):
             if dlg.ShowModal() != wx.ID_OK:
                 return
             wm = dlg.values()
-        with self.view.undoable("Watermark"):
+        with self.view.undoable(S('UI_TEXT', 'watermark')):
             self.meta["watermark"] = wm
         self.meta_changed()
         self.SetStatusText(S('STATUS_TEXT', 'watermark', v1=wm["text"]) if wm else S('STATUS_TEXT', 'watermark_removed'), 0)
@@ -15559,9 +15539,9 @@ class MainFrame(wx.Frame):
             if dlg.ShowModal() != wx.ID_OK:
                 return
             perms, pw = dlg.values()
-        base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or "Untitled")
+        base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or S('UI_TEXT', 'untitled'))
         with wx.FileDialog(self, S('DIALOG_TITLES', 'save_read_only_script'), defaultFile=base + " (read-only)" + NATIVE_EXT,
-                           wildcard="Kinowright read-only script (*.kwx)|*.kwx",
+                           wildcard=S('UI_TEXT', 'kinowright_read_only_script_kwx_kwx'),
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as fd:
             if fd.ShowModal() != wx.ID_OK:
                 return
@@ -15589,13 +15569,13 @@ class MainFrame(wx.Frame):
         self.SetStatusText(S('STATUS_TEXT', 'it_takes_effect_when_you_save', v1=S('STATUS_TEXT', 'password_set') if pw else S('STATUS_TEXT', 'password_removed')), 0)
 
     SHARE_KINDS = {
-        "pdf": ("PDF", ".pdf"), "docx": ("Word", ".docx"), "fdx": ("Final Draft", ".fdx"),
-        "fountain": ("Fountain", ".fountain"), "kwx": ("Kinowright script", None),
+        "pdf": ("PDF", ".pdf"), "docx": (S('UI_TEXT', 'word'), ".docx"), "fdx": (S('UI_TEXT', 'final_draft'), ".fdx"),
+        "fountain": (S('UI_TEXT', 'fountain'), ".fountain"), "kwx": (S('UI_TEXT', 'kinowright_script'), None),
     }
 
     def _share_base(self):
-        base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or "Untitled")
-        base = re.sub(r'[\\/:*?"<>|]+', "_", base).strip() or "Untitled"
+        base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or S('UI_TEXT', 'untitled'))
+        base = re.sub(r'[\\/:*?"<>|]+', "_", base).strip() or S('UI_TEXT', 'untitled')
         return base
 
     def _reveal_in_folder(self, path):
@@ -15701,7 +15681,7 @@ class MainFrame(wx.Frame):
     def on_compare_merge(self, evt=None):
         if self.restrictions is not None:
             return self.deny("changing it", box=True)
-        with wx.FileDialog(self, S('DIALOG_TITLES', 'choose_the_other_copy'), wildcard="Kinowright script (*.kwx;*.osf)|*.kwx;*.osf",
+        with wx.FileDialog(self, S('DIALOG_TITLES', 'choose_the_other_copy'), wildcard=S('UI_TEXT', 'kinowright_script_kwx_osf_kwx_osf'),
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -15734,7 +15714,7 @@ class MainFrame(wx.Frame):
         for e in merged:
             if len(e.fmt) != len(e.text):
                 e.fmt = []
-        with v.undoable("Merge changes") as rec:
+        with v.undoable(S('UI_TEXT', 'merge_changes')) as rec:
             v.elements[:] = merged
             sc.ensure_uids(v.elements)
             sc.settle_revisions(v.elements)
@@ -15746,7 +15726,7 @@ class MainFrame(wx.Frame):
 
     def on_print(self, evt):
         if not self.can("print"):
-            return self.deny("printing it or previewing the print", box=True)
+            return self.deny(S('UI_TEXT', 'printing_it_or_previewing_the_print'), box=True)
         try:
             fd, tmp = tempfile.mkstemp(suffix=".pdf", prefix="Kinowright_")
             with os.fdopen(fd, "wb") as f:
@@ -15764,7 +15744,7 @@ class MainFrame(wx.Frame):
             if dlg.ShowModal() != wx.ID_OK:
                 return
             vals = dlg.values()
-        with self.view.undoable("Title page setup"):
+        with self.view.undoable(S('UI_TEXT', 'title_page_setup_2')):
             self.meta["title_style"] = vals["style"]
             self.meta["season_episode"] = vals["season_episode"]
             self.meta["images"] = vals["pool"]
@@ -15836,14 +15816,14 @@ class MainFrame(wx.Frame):
             return self.deny("exporting it", box=True)
         with PdfPropertiesDialog(self, self.meta) as dlg:
             if dlg.ShowModal() == wx.ID_OK:
-                with self.view.undoable("PDF properties"):
+                with self.view.undoable(S('UI_TEXT', 'pdf_properties_2')):
                     self.meta.update(dlg.values())
                 self.update_title()
 
     def ensure_font_index(self):
         if not sc.HAVE_FONTTOOLS or sc.font_index_loaded():
             return
-        dlg = wx.ProgressDialog("Fonts", "Looking for the fonts installed on this computer...",
+        dlg = wx.ProgressDialog("Fonts", S('UI_TEXT', 'looking_for_the_fonts_installed_on_this'),
                                 maximum=100, parent=self,
                                 style=wx.PD_APP_MODAL | wx.PD_AUTO_HIDE | wx.PD_CAN_ABORT)
         try:
@@ -15864,10 +15844,10 @@ class MainFrame(wx.Frame):
             fam = dlg.value()
         if fam is None or fam == self.meta.get("font_family", ""):
             return
-        with self.view.undoable("Script font"):
+        with self.view.undoable(S('UI_TEXT', 'script_font_3')):
             self.meta["font_family"] = fam
         self.meta_changed()
-        self.SetStatusText(S('STATUS_TEXT', 'script_font', v1=fam or "Courier (default)"), 0)
+        self.SetStatusText(S('STATUS_TEXT', 'script_font', v1=fam or S('UI_TEXT', 'courier_default')), 0)
 
     def warn_font(self):
         fam = (self.meta.get("font_family") or "").strip()
@@ -15893,7 +15873,7 @@ class MainFrame(wx.Frame):
                                 S('DIALOG_TITLES', 'page', v1=which.capitalize()), self.meta.get(which, "")) as dlg:
             theme_dialog(dlg, self)
             if dlg.ShowModal() == wx.ID_OK:
-                with self.view.undoable("Page " + which):
+                with self.view.undoable(S('UI_TEXT', 'page') + which):
                     self.meta[which] = dlg.GetValue()[:MARGIN_MAX_CHARS]
                 self.meta_changed()
 
@@ -15902,7 +15882,7 @@ class MainFrame(wx.Frame):
             if dlg.ShowModal() != wx.ID_OK:
                 return
             vals = dlg.values()
-        with self.view.undoable("(MORE) / (CONT'D) options"):
+        with self.view.undoable(S('UI_TEXT', 'more_cont_d_options')):
             self.meta.update(vals)
         self.meta_changed()
         self.sync_meta_menu()
@@ -15917,7 +15897,7 @@ class MainFrame(wx.Frame):
                 self.meta_changed()
 
     def on_toggle_meta(self, key, default):
-        with self.view.undoable("(MORE) / (CONT'D) option"):
+        with self.view.undoable(S('UI_TEXT', 'more_cont_d_option')):
             self.meta[key] = not bool(self.meta.get(key, default))
         self.meta_changed()
 
@@ -15947,8 +15927,8 @@ class MainFrame(wx.Frame):
         el = v.elements[ei]
         had = bool(el.note.strip())
         head = f"{el.kind}: {sc.note_oneline(el.text, 70)}" if el.text.strip() else el.kind
-        with NoteDialog(self, "Script Note", el.note, heading=head,
-                        hint="A private note - never printed.  Ctrl+Enter saves.") as dlg:
+        with NoteDialog(self, S('UI_TEXT', 'script_note_2'), el.note, heading=head,
+                        hint=S('UI_TEXT', 'a_private_note_never_printed_ctrl_enter')) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 safe_focus(v)
                 return
@@ -16008,8 +15988,8 @@ class MainFrame(wx.Frame):
             return
         el = v.elements[head]
         auto = sc.auto_synopsis(v.elements, head)
-        with NoteDialog(self, "Scene Synopsis", el.synopsis, heading=el.text.strip().upper() or "Scene",
-                        hint=auto or "What happens in this scene...", delete_label="&Clear Synopsis") as dlg:
+        with NoteDialog(self, S('UI_TEXT', 'scene_synopsis_4'), el.synopsis, heading=el.text.strip().upper() or "Scene",
+                        hint=auto or S('UI_TEXT', 'what_happens_in_this_scene'), delete_label=S('UI_TEXT', 'clear_synopsis')) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 safe_focus(v)
                 return
@@ -16042,7 +16022,7 @@ class MainFrame(wx.Frame):
         self.ensure_font_index()
         warnings = []
         els = self.get_elements()
-        self.export_as("Index cards PDF", ".pdf", lambda: sc.cards_pdf(els, self.meta, warnings))
+        self.export_as(S('UI_TEXT', 'index_cards_pdf'), ".pdf", lambda: sc.cards_pdf(els, self.meta, warnings))
         if warnings:
             wx.MessageBox("\n\n".join(dict.fromkeys(warnings)), APP_NAME, wx.ICON_WARNING)
 
@@ -16065,64 +16045,60 @@ class MainFrame(wx.Frame):
         wx.LaunchDefaultBrowser("https://kinowright.pages.dev/")
 
     def on_open_dictionaries(self, evt):
-        wx.LaunchDefaultBrowser("https://github.com/wooorm/dictionaries/")
+        wx.LaunchDefaultBrowser("https://github.com/wooorm/dictionaries/tree/main/dictionaries")
 
     def on_open_updates(self, evt):
         wx.LaunchDefaultBrowser("https://kinowright.pages.dev/updates")
 
     def on_shortcuts(self, evt):
-        lines = ["Enter        New paragraph (next logical element)",
-                 "Shift+Enter  Line break inside a paragraph",
-                 "Ctrl+Shift+Enter  New paragraph of the same element type",
+        lines = [S('UI_TEXT', 'enter_new_paragraph_next_logical_element'),
+                 S('UI_TEXT', 'shift_enter_line_break_inside_a_paragraph'),
+                 S('UI_TEXT', 'ctrl_shift_enter_new_paragraph_of_the'),
                  "Ctrl+Shift+Up/Down  Select to start/end of the element (again: next one)",
-                 "Tab          Empty line: cycle element type  |  Action -> Character",
-                 "             Character: autocomplete name (Tab again cycles)",
+                 S('UI_TEXT', 'tab_empty_line_cycle_element_type_action'),
+                 S('UI_TEXT', 'character_autocomplete_name_tab_again_cycles'),
                  "             Scene Heading: type I/E + Tab for INT./EXT., or autocomplete",
                  "             Dialogue -> Parenthetical, Parenthetical -> Dialogue",
-                 "Shift+Tab    Cycle element type backwards (empty line)", "",
-                 "Suggestion lists (Scene Heading and Character lines):",
+                 S('UI_TEXT', 'shift_tab_cycle_element_type_backwards_empty'), "",
+                 S('UI_TEXT', 'suggestion_lists_scene_heading_and_character_lin'),
                  "             Scene: INT./EXT. -> locations you used before -> DAY/NIGHT/...",
-                 "             Character: names already used, then (V.O.) (O.S.) (CONT'D)",
+                 S('UI_TEXT', 'character_names_already_used_then_v_o'),
                  "             Up/Down choose, Tab/Enter insert, Esc close",
-                 "             Shot: ANGLE ON, CLOSE ON, WIDE ON, ...   Transition: CUT TO:, ...",
-                 "             Action: names of characters and locations (Tab accepts, Enter still",
+                 S('UI_TEXT', 'shot_angle_on_close_on_wide_on'),
+                 S('UI_TEXT', 'action_names_of_characters_and_locations_tab'),
                  "             starts a new line; Up/Down then Enter to pick). Matches your CAPS or Title Case",
-                 "             Edit the lists: Edit > Customize Auto-suggest Lists",
+                 S('UI_TEXT', 'edit_the_lists_edit_customize_auto_suggest'),
                  "             Turn off: Edit > Auto-suggest Lists", ""]
         lines += [f"Ctrl+{i + 1}".ljust(13) + k for i, k in enumerate(sc.format_elements()[:9])]
-        lines += ["             More types (Montage, Lyrics, Intercut, Super, Sound Cue, Cast List, End of",
-                  "             Act, Show Title): Format > More Element Types, or the drop-down",
-                  "Ctrl+Shift+X  Strikethrough"]
-        lines += ["Ctrl+Shift+D  Dual dialogue (this block beside the previous one)",
-                  "Ctrl+Shift+Y  Reply: the other speaker's cue and an empty line, ready to type; press",
-                  "             again to answer back (needs two speakers earlier in the scene)"]
-        lines += ["", "Alt+Up/Down  Move scene", "Ctrl+Shift+O  Omit / restore scene",
-                  "Ctrl+Shift+L/E/R/J  Align left / center / right / justify",
-                  "Ctrl+Shift+T  Title page: click a line and type, Tab / Shift+Tab next / previous",
-                  "             field, Esc back to the script",
-                  "Header/footer  Click the top or bottom margin of a page and type ({page} = page",
-                  "             number, {pages}, {title}, {season}, {episode}, {eptitle}, {author}, {date},",
-                  "             {draft}, {revision}).  The Align Left / Center / Right buttons move the selected",
-                  "             text (or the part the caret is in) to that side.  Enter or Esc to finish.",
+        lines += [S('UI_TEXT', 'more_types_montage_lyrics_intercut_super_sound'),
+                  S('UI_TEXT', 'act_show_title_format_more_element_types'),
+                  S('UI_TEXT', 'ctrl_shift_x_strikethrough')]
+        lines += [S('UI_TEXT', 'ctrl_shift_d_dual_dialogue_this_block'),
+                  S('UI_TEXT', 'ctrl_shift_y_reply_the_other_speaker'),
+                  S('UI_TEXT', 'again_to_answer_back_needs_two_speakers')]
+        lines += ["", "Alt+Up/Down  Move scene", S('UI_TEXT', 'ctrl_shift_o_omit_restore_scene'),
+                  S('UI_TEXT', 'ctrl_shift_l_e_r_j_align'),
+                  S('UI_TEXT', 'ctrl_shift_t_title_page_click_a'),
+                  S('UI_TEXT', 'field_esc_back_to_the_script'),
+                  S('UI_TEXT', 'header_footer_click_the_top_or_bottom'),
+                  S('UI_TEXT', 'number_pages_title_season_episode_eptitle_author'),
+                  S('UI_TEXT', 'draft_revision_the_align_left_center_right'),
+                  S('UI_TEXT', 'text_or_the_part_the_caret_is'),
                   "             Also: Document > Page Header / Footer.",
-                  "Ctrl+R       Start / stop revisions", "Ctrl+Shift+K  Lock revision, start next colour", "F4  Navigator   F11  Full screen", "",
-                  "Ctrl+Shift+M  Script note on this paragraph (yellow tag in the margin; click a tag to",
-                  "             open it; it never prints).  F7 / Shift+F7 next / previous note.",
-                  "F6           Index cards: a card per scene - summary, colour, reorder, add, remove",
-                  "Ctrl+Alt+T  Tag the selected words (Production > Tags: manager, next / previous, report)",
-                  "Ctrl+Shift+G  Tag Mode: pick a tag, then select or double-click words to tag them"]
-        with TextDialog(self, "Keyboard Shortcuts", "\n".join(lines)) as dlg:
+                  S('UI_TEXT', 'ctrl_r_start_stop_revisions'), S('UI_TEXT', 'ctrl_shift_k_lock_revision_start_next'), S('UI_TEXT', 'f4_navigator_f11_full_screen'), "",
+                  S('UI_TEXT', 'ctrl_shift_m_script_note_on_this'),
+                  S('UI_TEXT', 'open_it_it_never_prints_f7_shift'),
+                  S('UI_TEXT', 'f6_index_cards_a_card_per_scene'),
+                  S('UI_TEXT', 'ctrl_alt_t_tag_the_selected_words'),
+                  S('UI_TEXT', 'ctrl_shift_g_tag_mode_pick_a')]
+        with TextDialog(self, S('UI_TEXT', 'keyboard_shortcuts_2'), "\n".join(lines)) as dlg:
             dlg.ShowModal()
 
     def on_about(self, evt):
         info = wx.adv.AboutDialogInfo()
         info.SetName(APP_NAME)
         info.SetVersion(APP_VERSION)
-        info.SetDescription(S('DIALOG_LABELS', 'a_free_open_screenwriting_application') + "\n\n"
-                            "Additional component information:\n"
-                            "wxPython library - https://wxpython.org/\n"
-                            "Hunspell spell checker - https://hunspell.github.io\n"
-                            "Icons by Icons8 - https://icons8.com/")
+        info.SetDescription(S('DIALOG_LABELS', 'a_free_open_screenwriting_application') + S('UI_TEXT', 'additional_component_information_wxpython_librar'))
         info.SetCopyright(f"(C) {datetime.date.today().year} {APP_NAME}")
         info.SetWebSite("https://kinowright.pages.dev/license", f"{APP_NAME} License")
         try:
@@ -16144,7 +16120,7 @@ class MainFrame(wx.Frame):
         if sel and "\n" not in sel:
             self._find_data.SetFindString(sel)
         style = wx.FR_REPLACEDIALOG if replace else 0
-        self._find_dlg = wx.FindReplaceDialog(self, self._find_data, "Replace" if replace else "Find", style)
+        self._find_dlg = wx.FindReplaceDialog(self, self._find_data, S('UI_TEXT', 'replace') if replace else S('UI_TEXT', 'find_2'), style)
         self._find_dlg.Show()
 
     def on_find_close(self, evt):
@@ -16231,7 +16207,7 @@ class MainFrame(wx.Frame):
             els = self.view.elements
             om = self.view.omitted
             count = 0
-            self.view._push_undo("Replace all")
+            self.view._push_undo(S('UI_TEXT', 'replace_all'))
             for ei, el in enumerate(els):
                 if om[ei] or self._find_skip(els[ei]):
                     continue
@@ -16257,7 +16233,7 @@ class MainFrame(wx.Frame):
             if s_pos[0] == e_pos[0]:
                 sel = self.view.elements[s_pos[0]].text[s_pos[1]:e_pos[1]]
                 if pat.fullmatch(sel):
-                    self.view.replace_range(s_pos[0], s_pos[1], e_pos[1], repl, "Replace")
+                    self.view.replace_range(s_pos[0], s_pos[1], e_pos[1], repl, S('UI_TEXT', 'replace'))
         self.do_find(True)
 
     def move_scene(self, delta):
@@ -16268,7 +16244,7 @@ class MainFrame(wx.Frame):
         self.view.toggle_omit()
 
     def on_toggle_thru(self, evt=None):
-        with self.view.undoable("Omitted scenes (THRU)"):
+        with self.view.undoable(S('UI_TEXT', 'omitted_scenes_thru')):
             self.meta["omit_thru"] = not sc.omit_thru(self.meta)
         self.meta_changed()
         self.SetStatusText(S('STATUS_TEXT', 'consecutive_omitted_scenes_are_combined_thru') if self.meta["omit_thru"] else S('STATUS_TEXT', 'omitted_scenes_are_shown_separately'), 0)
@@ -16291,7 +16267,7 @@ class MainFrame(wx.Frame):
                 pass
 
     def set_number_mode(self, mode):
-        with self.view.undoable("Scene numbers"):
+        with self.view.undoable(S('UI_TEXT', 'scene_numbers_2')):
             if mode == "off":
                 self.meta["scene_numbers"] = False
             else:
@@ -16302,7 +16278,7 @@ class MainFrame(wx.Frame):
     def on_toggle_lock_scenes(self, evt=None):
         v = self.view
         locking = not self.meta.get("scenes_locked")
-        with v.undoable("Lock scenes" if locking else "Unlock scenes") as rec:
+        with v.undoable(S('UI_TEXT', 'lock_scenes_2') if locking else S('UI_TEXT', 'unlock_scenes')) as rec:
             if locking:
                 sc.lock_scenes(v.elements)
                 self.meta["scenes_locked"] = True
@@ -16321,7 +16297,7 @@ class MainFrame(wx.Frame):
     def on_toggle_lock_pages(self, evt=None):
         v = self.view
         locking = not self.meta.get("pages_locked")
-        with v.undoable("Lock pages" if locking else "Unlock pages") as rec:
+        with v.undoable(S('UI_TEXT', 'lock_pages_3') if locking else S('UI_TEXT', 'unlock_pages')) as rec:
             if locking:
                 sc.lock_pages(v.elements, self.meta)
             else:
@@ -16334,7 +16310,7 @@ class MainFrame(wx.Frame):
     def on_relock_pages(self, evt=None):
         if not self.meta.get("pages_locked"):
             return self.on_toggle_lock_pages()
-        with self.view.undoable("Re-lock pages") as rec:
+        with self.view.undoable(S('UI_TEXT', 're_lock_pages_2')) as rec:
             sc.lock_pages(self.view.elements, self.meta)
             rec.elements = True
         self.meta_changed()
@@ -16381,7 +16357,6 @@ class MainFrame(wx.Frame):
             for n, it in radio.items():
                 if it.IsChecked() != (n == cur):
                     it.Check(n == cur)
-            self._sync_runin_menu()
             self._fill_element_menus()
             return
         self._format_menu_sig = sig
@@ -16414,18 +16389,17 @@ class MainFrame(wx.Frame):
             self.template_menu.AppendSeparator()
             for t in tpls:
                 it = self.template_menu.Append(wx.ID_ANY, t["name"].replace("&", "&&"),
-                                               t["description"] or "Template file")
+                                               t["description"] or S('UI_TEXT', 'template_file'))
                 bind(it, lambda e, p=t["path"]: self.new_document(tpl_path=p))
         self.template_menu.AppendSeparator()
-        for lbl, hlp, fn in (("Save Script as &Template...", "Keep this script as a template", self.on_save_template),
-                             ("&Import Template...", "Add a .kinowright.template file to your templates", self.on_import_template),
-                             ("Open Templates &Folder", "Show your template files (copy one to share it)", self.on_open_templates_folder)):
+        for lbl, hlp, fn in ((S('UI_TEXT', 'save_script_as_template'), S('UI_TEXT', 'keep_this_script_as_a_template'), self.on_save_template),
+                             (S('UI_TEXT', 'import_template'), S('UI_TEXT', 'add_a_kinowright_template_file_to_your'), self.on_import_template),
+                             (S('UI_TEXT', 'open_templates_folder'), S('UI_TEXT', 'show_your_template_files_copy_one_to'), self.on_open_templates_folder)):
             bind(self.template_menu.Append(wx.ID_ANY, lbl, hlp), fn)
         self.format_menu.AppendSeparator()
-        item = self.format_menu.Append(wx.ID_ANY, "&Create / Edit Script Formats...",
-                                       "Make your own script formats and templates, or edit, import and export them")
+        item = self.format_menu.Append(wx.ID_ANY, S('UI_TEXT', 'create_edit_script_formats'),
+                                       S('UI_TEXT', 'make_your_own_script_formats_and_templates'))
         bind(item, self.on_manage_formats)
-        self._sync_runin_menu()
         self._fill_element_menus()
 
     def _kind_list(self, extra=None):
@@ -16519,15 +16493,15 @@ class MainFrame(wx.Frame):
 
     def _elembar_menu(self):
         menu = wx.Menu()
-        for pos, label in (("top", "Move to Top"), ("left", "Move to Left"), ("right", "Move to Right"),
-                           ("bottom", "Move to Bottom")):
+        for pos, label in (("top", S('UI_TEXT', 'move_to_top_2')), ("left", S('UI_TEXT', 'move_to_left_2')), ("right", S('UI_TEXT', 'move_to_right_2')),
+                           ("bottom", S('UI_TEXT', 'move_to_bottom_2'))):
             it = menu.AppendRadioItem(wx.ID_ANY, label)
             it.Check(self.elembar_pos == pos)
             self.Bind(wx.EVT_MENU, lambda e, p=pos: wx.CallAfter(self.set_elembar, None, p), it)
         menu.AppendSeparator()
-        c = menu.Append(wx.ID_ANY, "Customize Element Bar...")
+        c = menu.Append(wx.ID_ANY, S('UI_TEXT', 'customize_element_bar_2'))
         self.Bind(wx.EVT_MENU, lambda e: wx.CallAfter(self.on_customize_elembar), c)
-        h = menu.Append(wx.ID_ANY, "Hide Element Bar")
+        h = menu.Append(wx.ID_ANY, S('UI_TEXT', 'hide_element_bar'))
         self.Bind(wx.EVT_MENU, lambda e: wx.CallAfter(self.set_elembar, False), h)
         self.PopupMenu(menu)
         menu.Destroy()
@@ -16536,8 +16510,8 @@ class MainFrame(wx.Frame):
         kinds = self._elembar_kinds()
         cat = {k: (sc.label(k),) for k in kinds}
         with ToolbarCustomizeDialog(self, cat, self._elembar_items(), default=kinds, title=S('DIALOG_TITLES', 'customize_element_bar'),
-                                    avail_label="Available element types:",
-                                    cur_label="On the element bar (in order):") as dlg:
+                                    avail_label=S('UI_TEXT', 'available_element_types'),
+                                    cur_label=S('UI_TEXT', 'on_the_element_bar_in_order')) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             layout = [k for k in dlg.layout]
@@ -16581,23 +16555,11 @@ class MainFrame(wx.Frame):
             self.Bind(wx.EVT_UPDATE_UI, lambda e: e.Enable(not self.title_mode and self.restrictions is None), id=wid)
         self._show_kind()
 
-    def _sync_runin_menu(self):
-        it = getattr(self, "runin_item", None)
-        if it is not None:
-            it.Check(sc.runin_on(self.meta))
-
-    def on_toggle_runin(self, evt=None):
-        with self.view.undoable("Move dialogue up"):
-            self.meta["runin"] = not sc.runin_on(self.meta)
-        self._sync_runin_menu()
-        self.meta_changed()
-        self.SetStatusText(S('STATUS_TEXT', 'move_dialogue_up_on') if self.meta["runin"] else S('STATUS_TEXT', 'move_dialogue_up_off'), 0)
-
     def set_script_format(self, name):
         fmt = sc.get_format(name)
         if fmt is None:
             return
-        with self.view.undoable("Script type") as rec:
+        with self.view.undoable(S('UI_TEXT', 'script_type')) as rec:
             self.meta["script_format"] = fmt["name"]
             self.meta["runin"] = None
             self.meta["format_def"] = None
@@ -16645,8 +16607,7 @@ class MainFrame(wx.Frame):
         if lay is None:
             return
         col, width = lay[0], lay[1]
-        tip = (f'{label}: left indent {col / 10:.1f}", right edge {(col + width) / 10:.1f}" '
-               f'({width / 10:.1f}" wide)')
+        tip = (S('UI_TEXT', 'label_left_indent_v1_1f_right_edge', label=label, v1=col / 10, v2=(col + width) / 10, v3=width / 10))
         r.set_state((int(scroll_x), int(page_x), float(col_px), col, width, label), tip)
 
     def on_toggle_autocap(self, evt=None):
@@ -16674,9 +16635,9 @@ class MainFrame(wx.Frame):
         self.view.spell_changed()
 
     def _spell_unavailable(self):
-        msg = self.speller.error or "Spell check is not available."
+        msg = self.speller.error or S('UI_TEXT', 'spell_check_is_not_available')
         if _SpyllsDictionary is not None:
-            msg += ("\n\nChoose a Hunspell dictionary (a .dic file with its .aff beside it) now?")
+            msg += (S('UI_TEXT', 'choose_a_hunspell_dictionary_a_dic_file'))
             if wx.MessageBox(msg, S('DIALOG_TITLES', 'spell_check'), wx.YES_NO | wx.ICON_INFORMATION, self) == wx.YES:
                 self.on_spell_pick()
         else:
@@ -16704,7 +16665,7 @@ class MainFrame(wx.Frame):
         self.spell_lang_items[name] = it
 
     def on_spell_pick(self):
-        dlg = wx.FileDialog(self, S('DIALOG_TITLES', 'choose_a_hunspell_dictionary'), wildcard="Hunspell dictionary (*.dic)|*.dic",
+        dlg = wx.FileDialog(self, S('DIALOG_TITLES', 'choose_a_hunspell_dictionary'), wildcard=S('UI_TEXT', 'hunspell_dictionary_dic_dic'),
                             style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
         path = dlg.GetPath() if dlg.ShowModal() == wx.ID_OK else ""
         dlg.Destroy()
@@ -16738,7 +16699,7 @@ class MainFrame(wx.Frame):
 
     def on_format_assistant(self, evt=None):
         if self.title_mode:
-            self.SetStatusText("Switch back to the script to run the Format Assistant", 0)
+            self.SetStatusText(S('UI_TEXT', 'switch_back_to_the_script_to_run'), 0)
             return
         if self._fa_dlg:
             self._fa_dlg.Raise()
@@ -16753,7 +16714,7 @@ class MainFrame(wx.Frame):
         try:
             self.cur.insert_text(text, coalesce=False, tag="Insert")
         except sc.ReadOnlyError:
-            self.deny("changes to this script")
+            self.deny(S('UI_TEXT', 'changes_to_this_script'))
 
     def on_insert_date(self, evt=None):
         self.insert_plain(xtra.date_text())
@@ -16821,11 +16782,11 @@ class MainFrame(wx.Frame):
     def on_save_version(self, evt=None):
         if self.restrictions is not None:
             return self.deny("changing it", box=True)
-        with wx.TextEntryDialog(self, "Name for this version (optional):", "Save Version", "") as dlg:
+        with wx.TextEntryDialog(self, S('UI_TEXT', 'name_for_this_version_optional'), S('UI_TEXT', 'save_version_2'), "") as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             self.save_version(dlg.GetValue().strip())
-        self.SetStatusText("Version saved", 0)
+        self.SetStatusText(S('UI_TEXT', 'version_saved'), 0)
 
     def _replace_elements(self, merged, tag):
         v = self.view
@@ -16846,9 +16807,9 @@ class MainFrame(wx.Frame):
     def restore_version(self, k):
         ver = xtra.version_list(self.meta)[k]
         els = xtra.unpack_version(ver)
-        self.save_version("Before restoring " + xtra.version_label(ver), auto=True)
-        self._replace_elements(els, "Restore version")
-        self.SetStatusText("Restored the version from " + xtra.version_label(ver), 0)
+        self.save_version(S('UI_TEXT', 'before_restoring') + xtra.version_label(ver), auto=True)
+        self._replace_elements(els, S('UI_TEXT', 'restore_version'))
+        self.SetStatusText(S('UI_TEXT', 'restored_the_version_from') + xtra.version_label(ver), 0)
 
     def merge_version(self, k):
         ver = xtra.version_list(self.meta)[k]
@@ -16859,7 +16820,7 @@ class MainFrame(wx.Frame):
         changes, mode = sm.compare(mine, theirs)
         name = "version " + xtra.version_label(ver)
         if not changes:
-            wx.MessageBox("The script is the same as that version.", "Version History", wx.ICON_INFORMATION)
+            wx.MessageBox(S('UI_TEXT', 'the_script_is_the_same_as_that'), S('UI_TEXT', 'version_history_2'), wx.ICON_INFORMATION)
             return False
         with CompareMergeDialog(self, changes, mine, theirs, mode, name) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
@@ -16867,8 +16828,8 @@ class MainFrame(wx.Frame):
             accepted = dlg.accepted()
         if not accepted:
             return False
-        self._replace_elements(sm.merge(mine, theirs, changes, accepted), "Merge changes")
-        self.SetStatusText("Brought %d changes back from the old version" % len(accepted), 0)
+        self._replace_elements(sm.merge(mine, theirs, changes, accepted), S('UI_TEXT', 'merge_changes'))
+        self.SetStatusText(S('UI_TEXT', 'brought_d_changes_back_from_the_old') % len(accepted), 0)
         return True
 
     def _alt_target(self):
@@ -16879,7 +16840,7 @@ class MainFrame(wx.Frame):
         v = self.view
         el = v.elements[v.caret[0]]
         if not xtra.alt_ok(el):
-            self.SetStatusText("Alternate dialogue works on dialogue, action and other text paragraphs", 0)
+            self.SetStatusText(S('UI_TEXT', 'alternate_dialogue_works_on_dialogue_action_and'), 0)
             return None
         return v, el
 
@@ -16892,7 +16853,7 @@ class MainFrame(wx.Frame):
 
     def on_alt_manage(self, evt=None):
         if self.title_mode:
-            self.SetStatusText("Switch back to the script to manage alternate dialogue", 0)
+            self.SetStatusText(S('UI_TEXT', 'switch_back_to_the_script_to_manage'), 0)
             return
         if self._alt_dlg:
             self._alt_dlg.Raise()
@@ -16905,20 +16866,20 @@ class MainFrame(wx.Frame):
         t = self._alt_target()
         if t:
             v, el = t
-            v._push_undo("Add alternate")
+            v._push_undo(S('UI_TEXT', 'add_alternate'))
             n = xtra.alt_add(el)
-            self._alt_done(v, f"Alternate saved: {n} takes. Edit the text now; use Next Alternate to flip between them.")
+            self._alt_done(v, S('UI_TEXT', 'alternate_saved_n_takes_edit_the_text', n=n))
 
     def on_alt_cycle(self, evt=None, step=1):
         t = self._alt_target()
         if t:
             v, el = t
             if not el.alts:
-                self.SetStatusText("This paragraph has only one take. Use Add Alternate first.", 0)
+                self.SetStatusText(S('UI_TEXT', 'this_paragraph_has_only_one_take_use'), 0)
                 return
-            v._push_undo("Alternate dialogue")
+            v._push_undo(S('UI_TEXT', 'alternate_dialogue_3'))
             xtra.alt_cycle(el, step)
-            self._alt_done(v, f"Alternate dialogue: {len(el.alts) + 1} takes")
+            self._alt_done(v, S('UI_TEXT', 'alternate_dialogue_v0_takes', v0=len(el.alts) + 1))
 
     def on_alt_prev(self, evt=None):
         self.on_alt_cycle(evt, -1)
@@ -16928,11 +16889,11 @@ class MainFrame(wx.Frame):
         if t:
             v, el = t
             if not el.alts:
-                self.SetStatusText("This paragraph has only one take", 0)
+                self.SetStatusText(S('UI_TEXT', 'this_paragraph_has_only_one_take'), 0)
                 return
-            v._push_undo("Delete alternate")
+            v._push_undo(S('UI_TEXT', 'delete_alternate'))
             xtra.alt_drop(el)
-            self._alt_done(v, f"Take deleted: {len(el.alts) + 1} left")
+            self._alt_done(v, S('UI_TEXT', 'take_deleted_v0_left', v0=len(el.alts) + 1))
 
     def on_alt_clear(self, evt=None):
         t = self._alt_target()
@@ -16940,26 +16901,26 @@ class MainFrame(wx.Frame):
             v, el = t
             if not el.alts:
                 return
-            v._push_undo("Discard alternates")
+            v._push_undo(S('UI_TEXT', 'discard_alternates'))
             n = xtra.alt_clear(el)
-            self._alt_done(v, f"Discarded {n} other takes")
+            self._alt_done(v, S('UI_TEXT', 'discarded_n_other_takes', n=n))
 
     def _find_skip(self, el):
         return bool(self._find_kind) and el.kind != self._find_kind
 
     def on_find_kind(self, evt=None):
         kinds = [k for k in sc.format_elements() if k != sc.IMAGE]
-        names = ["All element types"] + [sc.label(k) for k in kinds]
+        names = [S('UI_TEXT', 'all_element_types')] + [sc.label(k) for k in kinds]
         cur = kinds.index(self._find_kind) + 1 if self._find_kind in kinds else 0
-        with wx.SingleChoiceDialog(self, "Find and Replace only look in paragraphs of this type:",
-                                   "Find in Element Type", names) as dlg:
+        with wx.SingleChoiceDialog(self, S('UI_TEXT', 'find_and_replace_only_look_in_paragraphs'),
+                                   S('UI_TEXT', 'find_in_element_type_2'), names) as dlg:
             dlg.SetSelection(cur)
             if dlg.ShowModal() != wx.ID_OK:
                 return
             pick = dlg.GetSelection()
         self._find_kind = kinds[pick - 1] if pick else None
-        self.SetStatusText(f"Find is limited to {sc.label(self._find_kind)} paragraphs" if self._find_kind
-                           else "Find looks in every element type", 0)
+        self.SetStatusText(S('UI_TEXT', 'find_is_limited_to_v0_paragraphs', v0=sc.label(self._find_kind)) if self._find_kind
+                           else S('UI_TEXT', 'find_looks_in_every_element_type'), 0)
         self.open_find(False)
 
     def on_check_spelling(self, evt=None):
@@ -17038,13 +16999,13 @@ class MainFrame(wx.Frame):
     def on_goto(self, evt=None):
         v = self.view
         dlg = wx.Dialog(self, title=S('DIALOG_TITLES', 'go_to'), style=wx.DEFAULT_DIALOG_STYLE)
-        kinds = ["Page", "Scene", "Scene heading"]
+        kinds = ["Page", "Scene", S('UI_TEXT', 'scene_heading_2')]
         choice = wx.Choice(dlg, choices=kinds)
         choice.SetSelection(0)
         spin = wx.SpinCtrl(dlg, min=1, max=9999, initial=1)
         heads = [(i, e.text.strip()) for i, e in enumerate(v.elements)
                  if e.kind == sc.SCENE and e.text.strip() and not e.omit]
-        lst = wx.Choice(dlg, choices=["%d. %s" % (k + 1, t[:48]) for k, (_i, t) in enumerate(heads)] or ["(no scenes)"])
+        lst = wx.Choice(dlg, choices=["%d. %s" % (k + 1, t[:48]) for k, (_i, t) in enumerate(heads)] or [S('UI_TEXT', 'no_scenes_2')])
         lst.SetSelection(0)
         lst.Hide()
 
@@ -17120,7 +17081,7 @@ class MainFrame(wx.Frame):
     def on_toggle_typewriter(self, evt=None):
         self.view.typewriter = not self.view.typewriter
         self.typewriter_item.Check(self.view.typewriter)
-        self.config.WriteBool("Typewriter", self.view.typewriter)
+        self.config.WriteBool(S('UI_TEXT', 'typewriter'), self.view.typewriter)
         self.config.Flush()
         self.view.ensure_caret_visible()
 
@@ -17137,7 +17098,7 @@ class MainFrame(wx.Frame):
     def on_toggle_timeline(self, evt=None):
         self.timeline_on = not self.timeline_on
         self.timeline_item.Check(self.timeline_on)
-        self.config.WriteBool("Timeline", self.timeline_on)
+        self.config.WriteBool(S('UI_TEXT', 'timeline'), self.timeline_on)
         self.config.Flush()
         self.timeline.Show(self.timeline_on and not self.title_mode)
         self.stage.Layout()
@@ -17147,7 +17108,7 @@ class MainFrame(wx.Frame):
     def on_toggle_ruler(self, evt):
         self.ruler_on = not self.ruler_on
         self.ruler_item.Check(self.ruler_on)
-        self.config.WriteBool("Ruler", self.ruler_on)
+        self.config.WriteBool(S('UI_TEXT', 'ruler'), self.ruler_on)
         self.config.Flush()
         self.ruler.Show(self.ruler_on and not self.title_mode)
         self.stage.Layout()
@@ -17445,7 +17406,7 @@ class MainFrame(wx.Frame):
     def on_rev_lock(self, evt=None):
         if self.title_mode:
             return
-        with self.view.undoable("Lock revision"):
+        with self.view.undoable(S('UI_TEXT', 'lock_revision')):
             self.revision_mode = True
             done, nxt = sc.rev_lock_and_advance(self.meta)
         self.rev_item.Check(True)
@@ -17470,7 +17431,7 @@ class MainFrame(wx.Frame):
                 wx.MessageBox(S('STATUS_TEXT', 'revision_colour_locked'), APP_NAME, wx.OK | wx.ICON_INFORMATION)
                 dlg.Destroy()
                 return
-            with self.view.undoable("Revision colour"):
+            with self.view.undoable(S('UI_TEXT', 'revision_colour_3')):
                 self.meta["revision_color"] = pick
             self.SetStatusText(S('STATUS_TEXT', 'new_revisions', v1=sc.rev_name(self.meta["revision_color"])), 0)
             self.view.Refresh(False)
@@ -17517,19 +17478,19 @@ class MainFrame(wx.Frame):
             self.tag_panel.Close()
             return
         if self.title_mode:
-            self.SetStatusText("Leave the title page first", 0)
+            self.SetStatusText(S('UI_TEXT', 'leave_the_title_page_first'), 0)
             self.tag_mode_item.Check(False)
             return
         self.tag_panel = TagModePanel(self)
         self.tag_mode_item.Check(True)
         self.tag_panel.Show()
-        self.SetStatusText("Tag Mode: select words to tag them", 0)
+        self.SetStatusText(S('UI_TEXT', 'tag_mode_select_words_to_tag_them'), 0)
         safe_focus(self.view)
 
     def end_tag_mode(self):
         self.tag_panel = None
         self.tag_mode_item.Check(False)
-        self.SetStatusText("Tag Mode off", 0)
+        self.SetStatusText(S('UI_TEXT', 'tag_mode_off'), 0)
 
     def tag_mode_apply(self):
         panel, v = self.tag_panel, self.view
@@ -17538,7 +17499,7 @@ class MainFrame(wx.Frame):
             return
         pick = panel.choice(text)
         if not pick["name"] or (not pick["cat"] and not pick["new_cat"]):
-            self.SetStatusText("Tag Mode: choose a category first", 0)
+            self.SetStatusText(S('UI_TEXT', 'tag_mode_choose_a_category_first'), 0)
             return
 
         def resolve():
@@ -17554,16 +17515,16 @@ class MainFrame(wx.Frame):
         v.caret = v.anchor = end
         v.Refresh(False)
         panel.fill()
-        self.SetStatusText("Tagged %d place%s as \"%s\"" % (n, "" if n == 1 else "s", pick["name"]), 0)
+        self.SetStatusText(S('UI_TEXT', 'tagged_d_place_s_as_s') % (n, "" if n == 1 else "s", pick["name"]), 0)
 
     def on_tag_selection(self, evt=None):
         if self.title_mode:
-            self.SetStatusText("Leave the title page first", 0)
+            self.SetStatusText(S('UI_TEXT', 'leave_the_title_page_first'), 0)
             return
         v = self.view
         text = v.selection_tag_text()
         if not text:
-            self.SetStatusText("Select the words to tag first", 0)
+            self.SetStatusText(S('UI_TEXT', 'select_the_words_to_tag_first'), 0)
             return
         book = sc.tag_book(dict(self.meta))
         with TagSelectionDialog(self, text, book) as dlg:
@@ -17577,14 +17538,14 @@ class MainFrame(wx.Frame):
             cat = sc.tag_cat(tb, pick["cat"]) if pick["cat"] else sc.tag_new_cat(tb, pick["new_cat"])
             return sc.tag_new_item(tb, pick["name"], cat["id"])["id"]
         n = v.tag_selection(resolve, text if pick["all"] else None)
-        self.SetStatusText("Tagged %d place%s as \"%s\"" % (n, "" if n == 1 else "s", pick["name"]), 0)
+        self.SetStatusText(S('UI_TEXT', 'tagged_d_place_s_as_s') % (n, "" if n == 1 else "s", pick["name"]), 0)
         safe_focus(v)
 
     def on_untag(self, evt=None):
         if self.title_mode:
             return
         n = self.view.untag()
-        self.SetStatusText("Tag removed" if n else "There is no tag here", 0)
+        self.SetStatusText(S('UI_TEXT', 'tag_removed') if n else S('UI_TEXT', 'there_is_no_tag_here'), 0)
         safe_focus(self.view)
 
     def on_goto_tag(self, delta):
@@ -17595,9 +17556,9 @@ class MainFrame(wx.Frame):
         item = sc.tag_item(tb, sp[2]) if sp and tb.get("items") is not None else None
         if item:
             cat = sc.tag_cat(tb, item["cat"])
-            self.SetStatusText("%s: %s" % (cat["name"] if cat else "Tag", item["name"]), 0)
+            self.SetStatusText("%s: %s" % (cat["name"] if cat else S('UI_TEXT', 'tag'), item["name"]), 0)
         else:
-            self.SetStatusText("There are no tags in this script", 0)
+            self.SetStatusText(S('UI_TEXT', 'there_are_no_tags_in_this_script'), 0)
 
     def on_tag_manager(self, evt=None):
         self.show_title_page(False)
@@ -17646,10 +17607,10 @@ def make_splash_bitmap():
     dc.DrawText("Kinowright", x + 2, 134)
     dc.SetTextForeground(wx.Colour(170, 175, 186))
     dc.SetFont(font(10))
-    dc.DrawText("Version " + APP_VERSION, x + 2, 176)
-    dc.DrawText("Free and open-source screenwriting software", x + 2, 196)
+    dc.DrawText(S('UI_TEXT', 'version') + APP_VERSION, x + 2, 176)
+    dc.DrawText(S('UI_TEXT', 'free_and_open_source_screenwriting_software'), x + 2, 196)
     dc.SetFont(font(9))
-    dc.DrawText("Loading...", 44, H - 34)
+    dc.DrawText(S('UI_TEXT', 'loading'), 44, H - 34)
     dc.SetPen(wx.Pen(wx.Colour(70, 74, 84)))
     dc.SetBrush(wx.TRANSPARENT_BRUSH)
     dc.DrawRectangle(0, 0, W, H)
@@ -17674,8 +17635,8 @@ class TemplateInfoDialog(wx.Dialog):
         grid.AddGrowableCol(1, 1)
         self.name = wx.TextCtrl(self, value=default_name, size=(300, -1))
         self.desc = wx.TextCtrl(self, size=(300, -1))
-        self.desc.SetHint("Optional")
-        for lbl, ctrl in (("Name:", self.name), ("Description:", self.desc)):
+        self.desc.SetHint(S('UI_TEXT', 'optional'))
+        for lbl, ctrl in ((S('UI_TEXT', 'name_2'), self.name), (S('UI_TEXT', 'description'), self.desc)):
             grid.Add(wx.StaticText(self, label=lbl), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(ctrl, 1, wx.EXPAND)
         s.Add(grid, 0, wx.EXPAND | wx.ALL, 12)
@@ -17689,7 +17650,7 @@ class TemplateInfoDialog(wx.Dialog):
         theme_dialog(self, frame)
 
     def get_values(self):
-        return self.name.GetValue().strip() or "My Template", self.desc.GetValue().strip()
+        return self.name.GetValue().strip() or S('UI_TEXT', 'my_template'), self.desc.GetValue().strip()
 
 
 def menu_dot_bitmaps(size=None):
@@ -17765,8 +17726,8 @@ class StartScreen(wx.Dialog):
             b.Bind(wx.EVT_BUTTON, handler)
             left.Add(b, 0, wx.EXPAND | wx.BOTTOM, 8)
             return b
-        self.new_btn = big_button("&New Script", lambda e: self._done(("new", None)))
-        big_button("&Open Script...", lambda e: self._done(("open", None)))
+        self.new_btn = big_button(S('UI_TEXT', 'new_script'), lambda e: self._done(("new", None)))
+        big_button(S('UI_TEXT', 'open_script'), lambda e: self._done(("open", None)))
         left.AddSpacer(10)
         left.Add(wx.StaticText(self, label=S('DIALOG_LABELS', 'new_from_a_template')), 0, wx.BOTTOM, 4)
         names = sc.format_names()
@@ -17784,9 +17745,9 @@ class StartScreen(wx.Dialog):
         rl.SetFont(mid)
         right.Add(rl, 0, wx.BOTTOM, 6)
         self.lc = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.BORDER_SIMPLE, size=(560, 240))
-        self.lc.InsertColumn(0, "Script", width=190)
+        self.lc.InsertColumn(0, S('UI_TEXT', 'script'), width=190)
         self.lc.InsertColumn(1, "Folder", width=250)
-        self.lc.InsertColumn(2, "Modified", width=110)
+        self.lc.InsertColumn(2, S('UI_TEXT', 'modified'), width=110)
         for i, path in enumerate(self.recent):
             self.lc.InsertItem(i, os.path.basename(path))
             self.lc.SetItem(i, 1, os.path.dirname(path))
