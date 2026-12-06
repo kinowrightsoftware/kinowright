@@ -549,6 +549,7 @@ DIALOG_LABELS = {
     'width_inches': 'Width (inches)',
     'the_height_follows_the_picture_s_proportions': "The height is adjusted automatically to preserve the image proportions.\nAlign the image using Format > Alignment.",
     'fonts_installed_on_this_computer': 'Fonts installed on this computer:',
+    'included_with_kinowright': '(included with Kinowright)',
     'page_size': 'Page size:',
     'custom_width_in': 'Custom width (in):',
     'custom_height_in': 'Custom height (in):',

@@ -76,7 +76,7 @@ except Exception:
     _pyttsx3 = None
 
 APP_NAME = "Kinowright"
-APP_VERSION = "2.2.5 (Build 6.12.2026)"
+APP_VERSION = "2.2.6 (Build 6.12.2026)"
 NATIVE_EXT = ".kwx"
 NATIVE_EXTS = (".kwx")
 TB_ICON = 16
@@ -2469,6 +2469,25 @@ class ImageSizeDialog(wx.Dialog):
 _exact_bi_face = None
 
 
+_extra_wx_done = False
+
+
+def register_extra_wx_fonts():
+    """Make the extra fonts from fonts/ available to wx (needed for on-screen drawing)."""
+    global _extra_wx_done
+    if _extra_wx_done:
+        return
+    _extra_wx_done = True
+    add = getattr(wx.Font, "AddPrivateFont", None)
+    if not add:
+        return
+    for p in sc.extra_font_files():
+        try:
+            add(p)
+        except Exception:
+            pass
+
+
 def exact_bold_italic_face():
     """Family name under which the real CourierKinowright-BoldItalic file is registered, or "".
     The file is copied with its name table rewritten (unique family, Regular style) so the OS
@@ -2510,6 +2529,7 @@ def exact_bold_italic_face():
 
 
 def make_wx_font(face, pt, bold=False, italic=False):
+    register_extra_wx_fonts()
     if bold and italic and face and face == bundled_wx_face():
         exact = exact_bold_italic_face()
         if exact:
@@ -2659,6 +2679,8 @@ class FontDialog(wx.Dialog):
             names = {n.lstrip("@").lower() for n in wx.FontEnumerator().GetFacenames()}
         except Exception:
             names = set()
+        register_extra_wx_fonts()
+        names |= sc.extra_font_families()      # bundled fonts may not show up in wx's enumerator
         both = [(n, m) for n, m in fams if n.lower() in names]
         return both or fams
 
@@ -2669,12 +2691,20 @@ class FontDialog(wx.Dialog):
         rows = [(FONT_SAME, self.same_label)] if (self.same_label and not q) else []
         if not q or q in "Courier Kinowright default":
             rows.append(("", DEFAULT_FONT_LABEL))
+        included = sc.included_family_names()
+        inc_tag = S('DIALOG_LABELS', 'included_with_kinowright')
+        inc_rows, other_rows = [], []
         for name, is_mono in self.families:
-            if mono_only and not is_mono and name.lower() != want:
+            is_inc = name.lower() in included
+            if mono_only and not is_mono and not is_inc and name.lower() != want:
                 continue
             if q and q not in name.lower():
                 continue
-            rows.append((name, name + ("" if is_mono else "   (proportional)")))
+            if is_inc:
+                inc_rows.append((name, name + "   " + inc_tag + ("" if is_mono else "   (proportional)")))
+            else:
+                other_rows.append((name, name + ("" if is_mono else "   (proportional)")))
+        rows += inc_rows + other_rows      # fonts shipped with Kinowright come first
         self.shown = [v for v, _l in rows]
         self.lb.Set([l for _v, l in rows])
         idx = next((i for i, v in enumerate(self.shown) if v.lower() == want), wx.NOT_FOUND)
@@ -2705,6 +2735,11 @@ class FontDialog(wx.Dialog):
                 fit = sc.font_fit(fam) if ok else None
                 if ok and fit and not fit["mono"]:
                     msg = (S('UI_TEXT', 'proportional_font_text_still_wraps_on_the'))
+                if ok and fit and not fit.get("latin", True):
+                    msg = (msg + "\n" if msg else "") + "This font has no Latin letters; line spacing and baseline are adjusted automatically."
+                elif ok and fit and (fit["asc"] + fit["desc"]) > 1.6:
+                    msg = (msg + "\n" if msg else "") + "This font has unusually tall metrics; the baseline is adjusted automatically."
+
             else:
                 msg = S('UI_TEXT', 'the_default_screenplay_font_courier_kinowright_1')
         self.note.SetLabel(msg)
@@ -4093,12 +4128,37 @@ class ScriptView(wx.ScrolledWindow):
                 self._fonts[(bold, italic)] = make_wx_font(face, max(5.0, pt), bold, italic)
         # If the system maps bold+italic to plain bold, draw it as italic with a bold strike instead.
         self._fake_bold_italic = not fonts_render_differently(self._fonts[(True, False)], self._fonts[(True, True)])
+        self._y_adj = self._baseline_adjust(face, max(5.0, pt))
         sf = wx.Font(self._fonts[(False, False)])
         if hasattr(sf, "SetFractionalPointSize"):
             sf.SetFractionalPointSize(max(4.5, pt * 0.78))
         else:
             sf.SetPointSize(max(4, int(round(pt * 0.78))))
         self._fonts["small"] = sf
+
+    def _baseline_adjust(self, face, pt):
+        """Pixels to shift text vertically so the baseline of a font with unusual metrics (tall/deep
+        ascent or descent, e.g. fonts made for other scripts) lands where the default font's would."""
+        try:
+            ref = bundled_wx_face() or "Courier New"
+            if not face or face == ref:
+                return 0
+            bmp = wx.Bitmap(8, 8, 24)
+            dc = wx.MemoryDC(bmp)
+            try:
+                dc.SetFont(make_wx_font(ref, pt))
+                rh, rd_ = dc.GetFullTextExtent("Hg")[1:3]
+                ref_asc = rh - rd_
+                dc.SetFont(make_wx_font(face, pt))
+                th, desc = dc.GetFullTextExtent("Hg")[1:3]
+                asc = th - desc
+            finally:
+                dc.SelectObject(wx.NullBitmap)
+            adj = int(round(ref_asc - asc))
+            lim = int(pt * 1.2 * self._ppi / 72.0)
+            return max(-lim, min(lim, adj))
+        except Exception:
+            return 0
 
     def relayout(self):
         if not self.elements:
@@ -4318,6 +4378,8 @@ class ScriptView(wx.ScrolledWindow):
         return out if found else None
 
     def _draw_line_text(self, dc, ln, x_start, ly, ly_i, row_px, row_h_i, base_col, override=None):
+        ly_box = ly_i
+        ly_i = ly_i + getattr(self, "_y_adj", 0)      # text origin; backgrounds below use ly_box
         xi = int(round(x_start))
         fmt = sc.revised_fmt(ln)
         has_fmt = len(fmt) == len(ln.text)
@@ -4352,16 +4414,16 @@ class ScriptView(wx.ScrolledWindow):
             if bg_hex and override is None:
                 dc.SetPen(wx.TRANSPARENT_PEN)
                 dc.SetBrush(wx.Brush(wx.Colour(bg_hex)))
-                dc.DrawRectangle(int(round(x_cur)), ly_i, max(1, int(round(seg_w))), row_h_i)
+                dc.DrawRectangle(int(round(x_cur)), ly_box, max(1, int(round(seg_w))), row_h_i)
             if tg:
                 tcol = wx.Colour(tg)
                 if not bg_hex:
                     dc.SetPen(wx.TRANSPARENT_PEN)
                     dc.SetBrush(wx.Brush(tcol))
-                    dc.DrawRectangle(int(round(x_cur)), ly_i, max(1, int(round(seg_w))), row_h_i)
+                    dc.DrawRectangle(int(round(x_cur)), ly_box, max(1, int(round(seg_w))), row_h_i)
                 dc.SetPen(wx.Pen(wx.Colour(int(tcol.Red() * .55), int(tcol.Green() * .55), int(tcol.Blue() * .55)),
                                  max(1, int(round(self.zoom)))))
-                uy = ly_i + row_h_i - 1
+                uy = ly_box + row_h_i - 1
                 dc.DrawLine(int(round(x_cur)), uy, int(round(x_cur + seg_w)), uy)
             txt_col = override or (wx.Colour(fg_hex) if fg_hex else base_col)
             dc.SetTextForeground(txt_col)
@@ -4826,14 +4888,14 @@ class ScriptView(wx.ScrolledWindow):
                     dc.SetTextForeground(fg_default)
                     if left_on:
                         nw = dc.GetTextExtent(ln.num)[0]
-                        dc.DrawText(ln.num, int(round(px + (sc.PAGE_LEFT - 2) * col_px - nw)), ly_i)
+                        dc.DrawText(ln.num, int(round(px + (sc.PAGE_LEFT - 2) * col_px - nw)), ly_i + getattr(self, "_y_adj", 0))
                     if right_on:
-                        dc.DrawText(ln.num, int(round(px + (sc.PAGE_RIGHT + 1) * col_px)), ly_i)
+                        dc.DrawText(ln.num, int(round(px + (sc.PAGE_RIGHT + 1) * col_px)), ly_i + getattr(self, "_y_adj", 0))
 
                 if ln.rev:
                     dc.SetFont(self._fonts[(False, False)])
                     dc.SetTextForeground(wx.Colour(sc.rev_ink(ln.rev)))
-                    dc.DrawText("*", int(round(px + star_col * col_px)), ly_i)
+                    dc.DrawText("*", int(round(px + star_col * col_px)), ly_i + getattr(self, "_y_adj", 0))
 
                 if (show_notes and ln.src is not None and ln.sub == 0 and not ln.omit
                         and self.elements[ln.src].note.strip()):

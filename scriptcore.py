@@ -2725,8 +2725,10 @@ def _face_info(f):
     if not names:
         return None
     cmap = f.getBestCmap()
-    if not cmap or 65 not in cmap or 32 not in cmap:
+    if not cmap or len(cmap) < 2:
         return None
+    # Fonts made for other scripts (no Latin letters) are still allowed; "latin" lets the UI/fit code adapt.
+    latin = 65 in cmap and 32 in cmap
     head = f["head"]
     os2 = f["OS/2"] if "OS/2" in f else None
     mac = head.macStyle
@@ -2741,7 +2743,19 @@ def _face_info(f):
         mono = True
     elif os2 is not None and getattr(getattr(os2, "panose", None), "bProportion", 0) == 9:
         mono = True
-    return {"names": names, "weight": int(weight), "italic": italic, "mono": mono,
+    upem = float(head.unitsPerEm or 1000)
+    asc = desc = 0.0
+    try:
+        if "hhea" in f:
+            asc, desc = f["hhea"].ascent / upem, -f["hhea"].descent / upem
+        if (asc + desc) <= 0.05 and os2 is not None:
+            asc, desc = os2.sTypoAscender / upem, -os2.sTypoDescender / upem
+        if (asc + desc) <= 0.05 and os2 is not None:
+            asc, desc = os2.usWinAscent / upem, os2.usWinDescent / upem
+    except Exception:
+        asc = desc = 0.0
+    return {"names": names, "weight": int(weight), "italic": italic, "mono": mono, "latin": latin,
+            "asc": float(asc), "desc": float(desc),
             "fstype": int(os2.fsType) if os2 else 0, "variable": "fvar" in f}
 
 
@@ -2778,7 +2792,7 @@ def _load_font_cache():
         if FONT_CACHE_PATH and os.path.exists(FONT_CACHE_PATH):
             with open(FONT_CACHE_PATH, encoding="utf-8") as fh:
                 data = json.load(fh)
-            if data.get("v") == 2:
+            if data.get("v") == 3:
                 return data.get("files", {})
     except Exception:
         pass
@@ -2791,10 +2805,42 @@ def _save_font_cache(files):
             os.makedirs(os.path.dirname(FONT_CACHE_PATH), exist_ok=True)
             tmp = FONT_CACHE_PATH + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump({"v": 2, "files": files}, fh)
+                json.dump({"v": 3, "files": files}, fh)
             os.replace(tmp, FONT_CACHE_PATH)
     except Exception:
         pass
+
+
+def extra_font_files():
+    """Fonts shipped in the app's fonts/ folder (any depth), other than the default Courier Kinowright
+    files. They are added to the font list so users can pick them for the script, title page, etc."""
+    out = []
+    if not FONT_DIR or not os.path.isdir(FONT_DIR):
+        return out
+    default = {n.lower() for n in BUNDLED_FONT_FILES.values()}
+    for root, _dirs, names in os.walk(FONT_DIR):
+        for n in sorted(names):
+            if n.lower().endswith(_FONT_EXTS) and n.lower() not in default:
+                out.append(os.path.join(root, n))
+    return out
+
+
+def extra_font_families():
+    """Lower-cased family names provided by extra_font_files()."""
+    names = set()
+    if HAVE_FONTTOOLS:
+        for p in extra_font_files():
+            for face in _read_faces(p):
+                names.update(n.lower() for n in face["names"])
+    return names
+
+
+def included_family_names():
+    """Lower-cased family names of every font that ships with Kinowright (default + extras)."""
+    names = set(extra_font_families())
+    for slot in (bundled_font() or {}).values():
+        names.update(n.lower() for n in slot[0]["names"])
+    return names
 
 
 def font_index_loaded():
@@ -2824,6 +2870,10 @@ def scan_fonts(progress=None):
         if progress and n % 6 == 0 and progress(n, len(files)) is False:
             break
     _save_font_cache(kept)
+    # Bundled extras: read directly (their path changes on every launch of the one-file exe,
+    # so they are not worth caching).
+    for p in extra_font_files():
+        kept[p] = {"key": None, "faces": _read_faces(p)}
     idx = {}
     for ent in kept.values():
         for face in ent["faces"]:
@@ -2941,10 +2991,27 @@ class _Face:
         return self.metrics[self.order[gid]][0] / self.upem
 
 
-def _fit_size(face):
-    advs = [face.adv(face.gid(ch)) for ch in _FIT_SAMPLE]
-    avg = sum(advs) / len(advs)
+def _sample_advs(face):
+    """Advance widths (em) of typical text in this font. Fonts without Latin letters (made for another
+    script) are sampled from the glyphs they do have, so their size fit is still sensible."""
+    advs = [face.adv(face.gid(ch)) for ch in _FIT_SAMPLE if ord(ch) in face.cmap]
     face.missing.clear()
+    if len(advs) < len(_FIT_SAMPLE) // 2:
+        advs = []
+        for cp, name in list(face.cmap.items())[:400]:
+            if cp < 0x21 or 0x300 <= cp <= 0x36F or name not in face._g:
+                continue
+            a = face.metrics[name][0] / face.upem
+            if a > 0:
+                advs.append(a)
+    return [a for a in advs if a > 0]
+
+
+def _fit_size(face):
+    advs = _sample_advs(face)
+    if not advs:
+        return 12.0
+    avg = sum(advs) / len(advs)
     return max(_FIT_MIN, min(_FIT_MAX, CW / avg)) if avg > 0 else 12.0
 
 
@@ -2957,8 +3024,19 @@ def font_fit(family):
         slots = resolve_font(family) if HAVE_FONTTOOLS else None
         if slots:
             fc = _Face(slots[(False, False)][0])
-            wi, wm = fc.adv(fc.gid("i")), fc.adv(fc.gid("M"))
-            res = {"size": _fit_size(fc), "mono": abs(wi - wm) < 0.005}
+            if 105 in fc.cmap and 77 in fc.cmap:
+                wi, wm = fc.adv(fc.gid("i")), fc.adv(fc.gid("M"))
+                mono = abs(wi - wm) < 0.005
+            else:
+                advs = _sample_advs(fc)
+                mono = bool(advs) and (max(advs) - min(advs)) < 0.005
+            fc.missing.clear()
+            info = slots[(False, False)][0]
+            asc, desc = info.get("asc", 0.0), info.get("desc", 0.0)
+            if asc + desc <= 0.05:
+                asc, desc = 0.8, 0.2
+            res = {"size": _fit_size(fc), "mono": mono, "asc": asc, "desc": desc,
+                   "latin": bool(info.get("latin", True))}
     except Exception:
         res = None
     _fit_cache[key] = res
