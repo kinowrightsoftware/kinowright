@@ -1,0 +1,450 @@
+name: Build KinoWright Binaries and Installers
+
+on:
+  push:
+    tags: ["v*"]            # e.g. git tag v1.1.0 && git push origin v1.1.0  -> build + GitHub Release
+  workflow_dispatch:         # manual run from the Actions tab (builds only, no release)
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.11"
+  APP_NAME: KinoWright
+  # Optional packages main.py / scriptcore.py / scriptimport.py import inside try/except.
+  # kinowright.spec only bundles them if they are installed at build time.
+  OPTIONAL_PKGS: "spylls cryptography pdfplumber pypdf pyttsx3"
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows x64
+            os: windows-latest
+            slug: windows-x64
+            portable: KinoWright-windows-x64.exe          # standalone single-file exe
+          - label: Linux x64
+            os: ubuntu-22.04          # 22.04 = older glibc (2.35) so the binary runs on more distros
+            slug: linux-x64
+            portable: KinoWright-linux-x64.tar.gz
+          - label: macOS Apple Silicon
+            os: macos-latest          # arm64
+            slug: macos-arm64
+            portable: KinoWright-macos-arm64.zip
+          - label: macOS Intel
+            os: macos-15-intel        # x86_64
+            slug: macos-intel
+            portable: KinoWright-macos-intel.zip
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Determine version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Building version $V"
+
+      - name: Check repository layout
+        shell: bash
+        run: |
+          set -e
+          test -f packaging/make_doc_icon.py || { echo "::error::Missing packaging/make_doc_icon.py"; exit 1; }
+          for f in main.py scriptcore.py scriptimport.py scriptexport.py kinowright.spec; do
+            test -f "$f" || { echo "::error::Missing required file: $f"; exit 1; }
+          done
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            test -f packaging/kinowright.iss || { echo "::error::Missing packaging/kinowright.iss (Windows installer script)"; exit 1; }
+          fi
+          for d in fonts icons; do
+            test -d "$d" || echo "::warning::Folder '$d/' not found in the repo - the app will fall back to built-in resources"
+          done
+          ls -la
+
+      # ------------------------------------------------------------------ Windows
+      - name: Install Python dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install --only-binary=wxPython wxPython
+          pip install pyinstaller fonttools pillow ${{ env.OPTIONAL_PKGS }}
+
+      - name: Create Windows icon (.ico)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if [ -f icons/app.png ]; then
+            python -c "from PIL import Image; Image.open('icons/app.png').convert('RGBA').save('icons/app.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
+            ls -la icons/app.ico
+          else
+            echo "::warning::icons/app.png not found - building without a custom app icon"
+          fi
+
+      # ------------------------------------------------------------------ Linux
+      - name: Install system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev libsdl2-dev libnotify-dev libgl1-mesa-dev libglu1-mesa-dev \
+            libsm6 libxtst6 xvfb \
+            adwaita-icon-theme gnome-themes-extra gsettings-desktop-schemas \
+            dconf-gsettings-backend librsvg2-common
+
+      - name: Install Python dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          # PyPI has no Linux wxPython wheels; use the official extras index for Ubuntu 22.04.
+          # --only-binary stops pip from falling back to a (very slow, usually failing) source build.
+          pip install --only-binary=wxPython \
+            -f https://extras.wxpython.org/wxPython4/extras/linux/gtk3/ubuntu-22.04 \
+            wxPython
+          pip install pyinstaller fonttools pillow ${{ env.OPTIONAL_PKGS }}
+
+      # ------------------------------------------------------------------ macOS
+      - name: Install Python dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install --only-binary=wxPython wxPython
+          pip install pyinstaller fonttools pillow ${{ env.OPTIONAL_PKGS }}
+
+      - name: Create macOS icon (.icns)
+        if: runner.os == 'macOS'
+        run: |
+          if [ -f icons/app.png ]; then
+            python -c "from PIL import Image; Image.open('icons/app.png').convert('RGBA').resize((1024,1024)).save('icons/app.icns')"
+            ls -la icons/app.icns
+          else
+            echo "::warning::icons/app.png not found - building without a custom app icon"
+          fi
+
+      # ------------------------------------------------------------------ verify deps
+      - name: Verify dependencies are importable
+        shell: bash
+        run: |
+          python - << 'PY'
+          import importlib, sys
+          required = ["wx", "wx.adv", "wx.html", "fontTools", "PIL", "PyInstaller"]
+          optional = ["spylls", "cryptography", "pdfplumber", "pypdf", "pyttsx3"]
+          failed = []
+          for name in required + optional:
+              try:
+                  importlib.import_module(name)
+                  print(f"ok       {name}")
+              except Exception as e:
+                  print(f"MISSING  {name}: {e}")
+                  failed.append(name)
+          import wx
+          print("wxPython", wx.version())
+          if failed:
+              sys.exit("Missing packages: " + ", ".join(failed))
+          PY
+
+      # ------------------------------------------------------------------ .kwx document icons
+      # Uses icons/kwx.png if you add one; otherwise generates a document icon from icons/app.png.
+      - name: Create .kwx document icons
+        shell: bash
+        run: python packaging/make_doc_icon.py
+
+      # ------------------------------------------------------------------ build
+      - name: Build with PyInstaller
+        shell: bash
+        run: pyinstaller --noconfirm --clean kinowright.spec
+
+      - name: Verify build output (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem dist
+          if (-not (Test-Path "dist\$env:APP_NAME.exe")) {
+            Write-Host "::error::dist\$env:APP_NAME.exe was not produced"
+            exit 1
+          }
+
+      - name: Verify build output (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ls -la dist
+          test -f "dist/${APP_NAME}" || { echo "::error::dist/${APP_NAME} was not produced"; exit 1; }
+          chmod +x "dist/${APP_NAME}"
+
+      - name: Ad-hoc sign and verify build output (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ls -la dist
+          test -d "dist/${APP_NAME}.app" || { echo "::error::dist/${APP_NAME}.app was not produced"; exit 1; }
+          # .kwx document icon must be inside the bundle before signing
+          cp icons/kwx.icns "dist/${APP_NAME}.app/Contents/Resources/kwx.icns"
+          # Ad-hoc signature (no Apple Developer account needed). Apple Silicon refuses to run unsigned code.
+          codesign --force --deep --sign - "dist/${APP_NAME}.app"
+          codesign --verify --deep --verbose=2 "dist/${APP_NAME}.app"
+
+      # ------------------------------------------------------------------ smoke test
+      # Launch the built app and make sure it is still running after 20 seconds
+      # (a crash on startup - missing module, bad resource path - fails the job).
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\$env:APP_NAME.exe" -PassThru `
+                 -RedirectStandardOutput smoke.out -RedirectStandardError smoke.err
+          Start-Sleep -Seconds 20
+          if (-not $p.HasExited) {
+            Write-Host "App is running after 20s - OK"
+            taskkill /T /F /PID $p.Id | Out-Null
+          } else {
+            Write-Host "::error::App exited early with code $($p.ExitCode)"
+            Get-Content smoke.out, smoke.err -ErrorAction SilentlyContinue
+            exit 1
+          }
+
+      - name: Smoke test (Linux, headless X server)
+        if: runner.os == 'Linux'
+        env:
+          GTK_MODULES: ""            # don't load system GTK modules (appmenu, canberra...) into the bundled GTK
+          GTK_PATH: ""
+          GTK_THEME: Adwaita         # avoid loading a system theme engine
+          GDK_BACKEND: x11
+          NO_AT_BRIDGE: "1"          # no accessibility bus on the runner
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          ldd "dist/${APP_NAME}" | grep -i gtk || true
+          xvfb-run -a -s "-screen 0 1280x1024x24" "dist/${APP_NAME}" > smoke.log 2>&1 &
+          pid=$!
+          sleep 20
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "App is running after 20s - OK"
+            pkill -f "dist/${APP_NAME}" || true
+            kill "$pid" 2>/dev/null || true
+          else
+            wait "$pid" && code=0 || code=$?
+            echo "::error::App exited early with code $code"
+            cat smoke.log
+            exit 1
+          fi
+
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/${APP_NAME}.app/Contents/MacOS/${APP_NAME}" > smoke.log 2>&1 &
+          pid=$!
+          sleep 20
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "App is running after 20s - OK"
+            kill "$pid" 2>/dev/null || true
+          else
+            wait "$pid" && code=0 || code=$?
+            echo "::error::App exited early with code $code"
+            cat smoke.log
+            exit 1
+          fi
+
+      # ------------------------------------------------------------------ installers
+      # ---- Windows: Inno Setup wizard (Start Menu, optional desktop icon, file associations, uninstaller)
+      - name: Build installer (Windows, Inno Setup)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$env:APP_VERSION" "packaging\kinowright.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          Get-ChildItem installer
+
+      - name: Test installer - silent install and uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem installer\*-setup.exe | Select-Object -First 1).FullName
+          Start-Process -FilePath $setup -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/DIR=C:\kw-test'
+          if (-not (Test-Path "C:\kw-test\$env:APP_NAME.exe")) { throw "Installer did not install $env:APP_NAME.exe" }
+          if (-not (Test-Path "C:\kw-test\unins000.exe"))      { throw "Uninstaller was not created" }
+          Write-Host "Install OK"
+          Start-Process -FilePath "C:\kw-test\unins000.exe" -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
+          Write-Host "Uninstall OK"
+
+      # ---- Linux: .deb package (installs to /opt, adds menu entry, icon, file type, /usr/bin launcher)
+      - name: Build installer (Linux, .deb)
+        if: runner.os == 'Linux'
+        run: |
+          set -e
+          PKG=kinowright
+          ROOT=debroot
+          rm -rf "$ROOT"
+          install -D -m 755 "dist/${APP_NAME}" "$ROOT/opt/$PKG/${APP_NAME}"
+          mkdir -p "$ROOT/usr/bin"
+          ln -s "/opt/$PKG/${APP_NAME}" "$ROOT/usr/bin/$PKG"
+
+          # icon
+          mkdir -p "$ROOT/usr/share/icons/hicolor/256x256/apps"
+          if [ -f icons/app.png ]; then
+            python -c "from PIL import Image; Image.open('icons/app.png').convert('RGBA').resize((256,256)).save('$ROOT/usr/share/icons/hicolor/256x256/apps/$PKG.png')"
+          fi
+          # .kwx file-type icon
+          mkdir -p "$ROOT/usr/share/icons/hicolor/256x256/mimetypes"
+          cp packaging/kwx_256.png "$ROOT/usr/share/icons/hicolor/256x256/mimetypes/application-x-kinowright-script.png"
+
+          # menu entry
+          mkdir -p "$ROOT/usr/share/applications"
+          cat > "$ROOT/usr/share/applications/$PKG.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=KinoWright
+          GenericName=Screenwriting Software
+          Comment=Professional screenwriting application
+          Exec=kinowright %f
+          Icon=kinowright
+          Terminal=false
+          Categories=Office;TextEditor;
+          MimeType=application/x-kinowright-script;
+          StartupWMClass=KinoWright
+          EOF
+
+          # file type (.kwx)
+          mkdir -p "$ROOT/usr/share/mime/packages"
+          cat > "$ROOT/usr/share/mime/packages/$PKG.xml" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+            <mime-type type="application/x-kinowright-script">
+              <comment>KinoWright Script</comment>
+              <glob pattern="*.kwx"/>
+              <icon name="application-x-kinowright-script"/>
+              <generic-icon name="x-office-document"/>
+            </mime-type>
+          </mime-info>
+          EOF
+
+          # control files
+          mkdir -p "$ROOT/DEBIAN"
+          SIZE=$(du -sk "$ROOT" | cut -f1)
+          cat > "$ROOT/DEBIAN/control" << EOF
+          Package: $PKG
+          Version: ${APP_VERSION}
+          Section: editors
+          Priority: optional
+          Architecture: amd64
+          Maintainer: KinoWright <noreply@example.com>
+          Installed-Size: $SIZE
+          Depends: libgtk-3-0 | libgtk-3-0t64, libsm6, libxtst6
+          Description: KinoWright screenwriting software
+           Professional screenwriting application with script formatting,
+           reports, import and export.
+          EOF
+
+          cat > "$ROOT/DEBIAN/postinst" << 'EOF'
+          #!/bin/sh
+          set -e
+          command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+          command -v update-mime-database    >/dev/null 2>&1 && update-mime-database /usr/share/mime || true
+          command -v gtk-update-icon-cache   >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+          exit 0
+          EOF
+          cp "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
+          chmod 755 "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
+
+          mkdir -p release
+          dpkg-deb --build --root-owner-group "$ROOT" "release/${PKG}_${APP_VERSION}_amd64.deb"
+          dpkg-deb --info "release/${PKG}_${APP_VERSION}_amd64.deb"
+
+      - name: Test installer - install and remove (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -e
+          sudo apt-get install -y "./release/kinowright_${APP_VERSION}_amd64.deb"
+          test -x /usr/bin/kinowright
+          test -f /usr/share/applications/kinowright.desktop
+          test -f /usr/share/icons/hicolor/256x256/mimetypes/application-x-kinowright-script.png
+          echo "Install OK"
+          sudo apt-get remove -y kinowright
+          test ! -e /opt/kinowright
+          echo "Remove OK"
+
+      # ---- macOS: .dmg disk image with drag-to-Applications shortcut
+      - name: Build installer (macOS, .dmg)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          mkdir -p release dmgroot
+          cp -R "dist/${APP_NAME}.app" dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "${APP_NAME} ${APP_VERSION}" -srcfolder dmgroot \
+            -ov -format UDZO "release/${APP_NAME}-${APP_VERSION}-${{ matrix.slug }}.dmg"
+          hdiutil verify "release/${APP_NAME}-${APP_VERSION}-${{ matrix.slug }}.dmg"
+
+      # ------------------------------------------------------------------ package
+      # Portable/standalone files are still produced next to the installers.
+      - name: Package standalone (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item "dist\$env:APP_NAME.exe" "release\${{ matrix.portable }}"
+          Copy-Item "installer\*-setup.exe" release\
+          Get-ChildItem release
+
+      - name: Package standalone (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p release
+          tar -czf "release/${{ matrix.portable }}" -C dist "${APP_NAME}"
+          ls -la release
+
+      - name: Package standalone (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent "dist/${APP_NAME}.app" "release/${{ matrix.portable }}"
+          ls -la release
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: KinoWright-${{ matrix.slug }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd release-files
+          sha256sum * > SHA256SUMS.txt
+          ls -la
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          generate_release_notes: true
