@@ -869,6 +869,7 @@ SCENE_NUMBER_SIDES = [("both", "Both sides"), ("left", "Left margin only"), ("ri
 OMITTED = "OMITTED"
 
 PDF_APP = "Kinowright"
+PDF_PRODUCER = "Lethbridge PDFperfect"
 
 
 @dataclass
@@ -3554,7 +3555,7 @@ def _info_dict(meta) -> bytes:
               ("Subject", (meta.get("pdf_subject") or "").strip()),
               ("Keywords", (meta.get("pdf_keywords") or "").strip())]
     parts = [f"/{k} {_pdf_text(v)}" for k, v in fields if v]
-    parts.append(f"/Creator {_pdf_text(PDF_APP)} /Producer {_pdf_text(PDF_APP)}")
+    parts.append(f"/Creator {_pdf_text(PDF_APP)} /Producer {_pdf_text(PDF_PRODUCER)}")
     parts.append("/CreationDate (D:" + datetime.datetime.now().strftime("%Y%m%d%H%M%S") + ")")
     return ("<< " + " ".join(parts) + " >>").encode("ascii")
 

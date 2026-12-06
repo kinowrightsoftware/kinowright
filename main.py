@@ -587,7 +587,7 @@ ICON_FILES = {
     "rep_cast": "cast-list.png", "rep_sets": "scene-report.png",
     "rep_daynight": "day-night.png", "rep_scenelist": "list.png",
     "rep_notes": "notes.png", "rep_cards": "index-card.png",
-    "rep_dialogue": "character-report.png", "rep_revisions": "revision.png",
+    "rep_dialogue": "dialogue-report.png", "rep_revisions": "revision.png",
     "format_assist": "spellcheck.png", "name_gen": "cast-list.png",
     "header": "header.png", "footer": "footer.png", "scene_numbers": "numbering.png",
     "omit": "omit.png", "restore": "restore.png", "thru": "thru.png",
@@ -2268,7 +2268,7 @@ class PdfPropertiesDialog(TitlePageDialog):
                 self.ctrls[key].SetHint(meta.get(fallback, "") or "")
             except Exception:
                 pass
-        note = wx.StaticText(self, label=S('DIALOG_LABELS', 'application_and_producer_are_always_leave') % sc.PDF_APP)
+        note = wx.StaticText(self, label=S('DIALOG_LABELS', 'application_and_producer_are_always_leave') % (sc.PDF_APP, sc.PDF_PRODUCER))
         self.GetSizer().Insert(1, note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         self.Fit()
         theme_dialog(self, parent)

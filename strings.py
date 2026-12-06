@@ -478,7 +478,7 @@ DIALOG_LABELS = {
     'left': '&Left',
     'right': '&Right',
     'reset_layout': 'Reset &Layout',
-    'application_and_producer_are_always_leave': 'Application and Producer are always "%s". Leave Title or Author blank to use the title page\'s.',
+    'application_and_producer_are_always_leave': 'Application is always "%s" and Producer is always "%s". Leave Title or Author blank to use the title page\'s.',
     'title_page_style': 'Title page style',
     'choose_font': 'Choose Font...',
     'fill_in_the_line': 'Fill in the line',
