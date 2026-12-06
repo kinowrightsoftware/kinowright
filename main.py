@@ -75,7 +75,7 @@ try:
 except Exception:
     _pyttsx3 = None
 
-APP_NAME = "KinoWright"
+APP_NAME = "Kinowright"
 APP_VERSION = "2.0 (29.11.2026)"
 NATIVE_EXT = ".kwx"
 NATIVE_EXTS = (".kwx")
@@ -95,7 +95,7 @@ MARGIN_CLICK_COLS = (10.0, 71.0)
 
 NAV_W = 290
 
-PP_CLIP_FMT = wx.DataFormat("KinoWrightScriptElements")
+PP_CLIP_FMT = wx.DataFormat("KinowrightScriptElements")
 
 VIEW_MODES = (
     ("normal", "&Normal", "Normal view: continuous text without headers, footers or page gaps"),
@@ -2563,7 +2563,7 @@ def script_font_spec(frame, family=None):
     return face, base_pt
 
 
-DEFAULT_FONT_LABEL = "Courier KinoWright (default)"
+DEFAULT_FONT_LABEL = "Courier Kinowright (default)"
 FONT_SAMPLE = [(15, "INT. LIGHTHOUSE - NIGHT", ""), (15, "The lamp sweeps across the black water.", ""),
                (37, "MARA", ""), (31, "(quietly)", ""),
                (25, "Sphinx of black quartz,", ""), (25, "judge my vow.  Bold  Italic", "bi"),
@@ -2668,7 +2668,7 @@ class FontDialog(wx.Dialog):
         q = self.search.GetValue().strip().lower()
         mono_only = self.mono.GetValue()
         rows = [(FONT_SAME, self.same_label)] if (self.same_label and not q) else []
-        if not q or q in "Courier KinoWright default":
+        if not q or q in "Courier Kinowright default":
             rows.append(("", DEFAULT_FONT_LABEL))
         for name, is_mono in self.families:
             if mono_only and not is_mono and name.lower() != want:
@@ -2708,7 +2708,7 @@ class FontDialog(wx.Dialog):
                     msg = ("Proportional font: text still wraps on the usual 10-characters-per-inch grid, so "
                            "lines can look narrower or wider than usual and centred / right-aligned text is approximate.")
             else:
-                msg = "The default screenplay font (Courier KinoWright, 12 pt, 10 characters per inch)."
+                msg = "The default screenplay font (Courier Kinowright, 12 pt, 10 characters per inch)."
         self.note.SetLabel(msg)
         self.note.Wrap(430)
         self.Layout()
@@ -12318,7 +12318,7 @@ class MainFrame(wx.Frame):
             os.makedirs(sc.TEMPLATES_DIR, exist_ok=True)
         except Exception:
             pass
-        self.config = wx.Config("KinoWright")
+        self.config = wx.Config("Kinowright")
         self.suggest_on = self.config.ReadBool("Suggest", True)
         self.suggest_names = self.config.ReadBool("SuggestNames", True)
         load_suggest_lists(self.config)
@@ -12704,7 +12704,7 @@ class MainFrame(wx.Frame):
         for key, label, which, hlp in (
                 ("imp_celtx", "Celtx (.celtx)...", "celtx", "Import a Celtx script (its styles become element types)"),
                 ("imp_highland", "Highland (.highland)...", "highland", "Import a Highland script"),
-                ("imp_html", "HTML (.html)...", "html", "Import an HTML script (Celtx, Fade In, Final Draft or KinoWright HTML)"),
+                ("imp_html", "HTML (.html)...", "html", "Import an HTML script (Celtx, Fade In, Final Draft or Kinowright HTML)"),
                 ("imp_docx", "Word (.docx)...", "docx", "Import a Word script: styles, indents, tabs, tables and page breaks"),
                 ("imp_odt", "OpenDocument (.odt)...", "odt", "Import a LibreOffice / OpenOffice script: styles, indents, tables and page breaks"),
                 ("imp_rtf", "Rich Text (.rtf)...", "rtf", "Import an RTF script"),
@@ -12758,7 +12758,7 @@ class MainFrame(wx.Frame):
                 ("share_docx", "Email as &Word (.docx)...", "docx", "exp_docx", "Make a Word file and start an email with it ready to attach"),
                 ("share_fdx", "Email as &Final Draft (.fdx)...", "fdx", "finaldraft", "Make a Final Draft file and start an email with it ready to attach"),
                 ("share_fountain", "Email as F&ountain (.fountain)...", "fountain", "fountain", "Make a Fountain file and start an email with it ready to attach"),
-                ("share_kwx", "Email as &KinoWright Script (.kwx)...", "kwx", "share_kwx", "Send the editable KinoWright file so a collaborator can keep writing")):
+                ("share_kwx", "Email as &Kinowright Script (.kwx)...", "kwx", "share_kwx", "Send the editable Kinowright file so a collaborator can keep writing")):
             mi(shr, key, label, (lambda e, k=kind: self.share_script(k)), icon_key=icn, help=hlp)
         shr.AppendSeparator()
         mi(shr, "share_copy_text", "&Copy Script as Text", self.on_copy_script_text, icon_key="copy_text",
@@ -13124,9 +13124,9 @@ class MainFrame(wx.Frame):
 
         m = wx.Menu()
         mi(m, "shortcuts", "&Keyboard Shortcuts", self.on_shortcuts, "F1", "help")
-        mi(m, "homepage", "&Homepage", self.on_open_homepage, "", "homepage", help="Open the homepage for KinoWright")
+        mi(m, "homepage", "&Homepage", self.on_open_homepage, "", "homepage", help="Open the homepage for Kinowright")
         mi(m, "dictionaries", "&Download spellcheck dictionaries", self.on_open_dictionaries, "", "dictionaries", help="Open a GitHub repo with dictionaries for the spellchecker")
-        mi(m, "update", "Check for &updates", self.on_open_updates, "", "updates", help="Check for the newest version of KinoWright")
+        mi(m, "update", "Check for &updates", self.on_open_updates, "", "updates", help="Check for the newest version of Kinowright")
         mi(m, "about", "&About " + APP_NAME, self.on_about, "", "about", wid=wx.ID_ABOUT)
         mb.Append(m, T("&Help"))
         self._fill_format_menu()
@@ -14981,7 +14981,7 @@ class MainFrame(wx.Frame):
         self.SetStatusText(S('STATUS_TEXT', 'template_saved_file_new_from_template', name=name), 0)
 
     def on_import_template(self, evt=None):
-        wild = f"KinoWright templates (*{sc.TEMPLATE_EXT})|*{sc.TEMPLATE_EXT}|All files|*.*"
+        wild = f"Kinowright templates (*{sc.TEMPLATE_EXT})|*{sc.TEMPLATE_EXT}|All files|*.*"
         with wx.FileDialog(self, S('DIALOG_TITLES', 'import_template'), wildcard=wild,
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST | wx.FD_MULTIPLE) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
@@ -15033,7 +15033,7 @@ class MainFrame(wx.Frame):
         wild = ("Scripts (*.kwx;*.osf;*.fdx;*.fountain;*.txt;*.template;*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein)|"
                 "*.kwx;*.osf;*.fdx;*.fountain;*.txt;*.template;*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein|"
                 "Imported formats (*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein)|*.celtx;*.highland;*.html;*.htm;*.docx;*.odt;*.rtf;*.pdf;*.scrivx;*.sbx;*.fadein|"
-                "KinoWright XML (*.kwx)|*.kwx|KinoWright template (*.kinowright.template)|*.kinowright.template|Open Screenplay Format (*.osf)|*.osf|Final Draft XML (*.fdx)|*.fdx|"
+                "Kinowright XML (*.kwx)|*.kwx|Kinowright template (*.kinowright.template)|*.kinowright.template|Open Screenplay Format (*.osf)|*.osf|Final Draft XML (*.fdx)|*.fdx|"
                 "Fountain / text (*.fountain;*.txt)|*.fountain;*.txt|All files|*.*")
         with wx.FileDialog(self, S('DIALOG_TITLES', 'open_script'), wildcard=wild, style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dlg:
             if dlg.ShowModal() == wx.ID_OK:
@@ -15186,7 +15186,7 @@ class MainFrame(wx.Frame):
             return False
         name = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or "Untitled")
         with wx.FileDialog(self, S('DIALOG_TITLES', 'save_script'), defaultFile=name + NATIVE_EXT,
-                           wildcard="KinoWright XML (*.kwx)|*.kwx|Open Screenplay Format (*.osf)|*.osf",
+                           wildcard="Kinowright XML (*.kwx)|*.kwx|Open Screenplay Format (*.osf)|*.osf",
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return False
@@ -15561,7 +15561,7 @@ class MainFrame(wx.Frame):
             perms, pw = dlg.values()
         base = os.path.splitext(os.path.basename(self.path))[0] if self.path else (self.meta.get("title") or "Untitled")
         with wx.FileDialog(self, S('DIALOG_TITLES', 'save_read_only_script'), defaultFile=base + " (read-only)" + NATIVE_EXT,
-                           wildcard="KinoWright read-only script (*.kwx)|*.kwx",
+                           wildcard="Kinowright read-only script (*.kwx)|*.kwx",
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as fd:
             if fd.ShowModal() != wx.ID_OK:
                 return
@@ -15590,7 +15590,7 @@ class MainFrame(wx.Frame):
 
     SHARE_KINDS = {
         "pdf": ("PDF", ".pdf"), "docx": ("Word", ".docx"), "fdx": ("Final Draft", ".fdx"),
-        "fountain": ("Fountain", ".fountain"), "kwx": ("KinoWright script", None),
+        "fountain": ("Fountain", ".fountain"), "kwx": ("Kinowright script", None),
     }
 
     def _share_base(self):
@@ -15632,7 +15632,7 @@ class MainFrame(wx.Frame):
         self.view._flush_sessions()
         title = self.meta.get("title") or self._share_base()
         try:
-            folder = tempfile.mkdtemp(prefix="KinoWright_share_")
+            folder = tempfile.mkdtemp(prefix="Kinowright_share_")
             path = os.path.join(folder, self._share_base() + ext)
             if kind == "pdf":
                 data = self.pdf_bytes(self.meta.get("rev_export") if any(e.rev for e in self.view.elements) else None)
@@ -15701,7 +15701,7 @@ class MainFrame(wx.Frame):
     def on_compare_merge(self, evt=None):
         if self.restrictions is not None:
             return self.deny("changing it", box=True)
-        with wx.FileDialog(self, S('DIALOG_TITLES', 'choose_the_other_copy'), wildcard="KinoWright script (*.kwx;*.osf)|*.kwx;*.osf",
+        with wx.FileDialog(self, S('DIALOG_TITLES', 'choose_the_other_copy'), wildcard="Kinowright script (*.kwx;*.osf)|*.kwx;*.osf",
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -15748,7 +15748,7 @@ class MainFrame(wx.Frame):
         if not self.can("print"):
             return self.deny("printing it or previewing the print", box=True)
         try:
-            fd, tmp = tempfile.mkstemp(suffix=".pdf", prefix="KinoWright_")
+            fd, tmp = tempfile.mkstemp(suffix=".pdf", prefix="Kinowright_")
             with os.fdopen(fd, "wb") as f:
                 f.write(self.pdf_bytes())
             open_external(tmp)
@@ -17640,10 +17640,10 @@ def make_splash_bitmap():
                        wx.FONTWEIGHT_BOLD if bold else wx.FONTWEIGHT_NORMAL)
     dc.SetTextForeground(wx.WHITE)
     dc.SetFont(font(30, True))
-    dc.DrawText("KinoWright", x, 86)
+    dc.DrawText("Kinowright", x, 86)
     dc.SetTextForeground(wx.Colour(224, 168, 48))
     dc.SetFont(font(20))
-    dc.DrawText("KinoWright", x + 2, 134)
+    dc.DrawText("Kinowright", x + 2, 134)
     dc.SetTextForeground(wx.Colour(170, 175, 186))
     dc.SetFont(font(10))
     dc.DrawText("Version " + APP_VERSION, x + 2, 176)
@@ -17864,7 +17864,7 @@ def _install_readonly_hook(app):
     sys.excepthook = hook
 
 
-class KinoWrightApp(wx.App):
+class KinowrightApp(wx.App):
     def OnInit(self):
         self.SetAppName(APP_NAME)
         t0 = time.time()
@@ -17916,7 +17916,7 @@ class KinoWrightApp(wx.App):
 
 
 def main():
-    app = KinoWrightApp(False)
+    app = KinowrightApp(False)
     _install_readonly_hook(app)
     app.MainLoop()
 

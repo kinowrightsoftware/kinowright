@@ -3,17 +3,22 @@
 #
 #   pyinstaller --noconfirm --clean kinowright.spec
 #
-# Windows / Linux : dist/KinoWright(.exe)        (a single file)
-# macOS           : dist/KinoWright.app          (single bundle; Apple no longer supports
+# Windows / Linux : dist/Kinowright(.exe)        (a single file)
+# macOS           : dist/Kinowright.app          (single bundle; Apple no longer supports
 #                                                 one-file GUI apps, a .app IS the single item)
 #
 # fonts/, icons/ and dictionaries/ are embedded in the exe and unpacked at launch into
 # sys._MEIPASS, which is exactly where main.py's resource_path() looks.
 
 import os
+import re
 import sys
 from importlib.util import find_spec
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+
+# Version comes from the workflow (APP_VERSION env var, derived from the git tag); falls back to 1.1.0
+_m = re.match(r"\d+(\.\d+){0,2}", os.environ.get("APP_VERSION", ""))
+VERSION = _m.group(0) if _m else "1.1.0"
 
 ROOT = os.path.abspath(SPECPATH)          # folder that holds this spec file
 IS_WIN, IS_MAC = sys.platform == "win32", sys.platform == "darwin"
@@ -83,18 +88,29 @@ pyz = PYZ(a.pure)
 
 if IS_MAC:
     # macOS: onedir inside a .app bundle (the supported way to ship one GUI item)
-    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="KinoWright",
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Kinowright",
               console=False, upx=False, icon=icon, argv_emulation=True)
-    coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="KinoWright")
-    app = BUNDLE(coll, name="KinoWright.app", icon=icon,
+    coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="Kinowright")
+    app = BUNDLE(coll, name="Kinowright.app", icon=icon,
                  bundle_identifier="com.yourname.kinowright",
                  info_plist={
-                     "CFBundleShortVersionString": "1.1.0",
+                     "CFBundleShortVersionString": VERSION,
+                     "CFBundleVersion": VERSION,
                      "NSHighResolutionCapable": True,
                      "CFBundleDocumentTypes": [{
-                         "CFBundleTypeName": "KinoWright Script",
+                         "CFBundleTypeName": "Kinowright Script",
                          "CFBundleTypeExtensions": ["kwx", "osf"],
-                         "CFBundleTypeRole": "Editor"}],
+                         "CFBundleTypeIconFile": "kwx.icns",   # copied into Resources by the workflow
+                         "LSItemContentTypes": ["com.kinowright.script"],
+                         "CFBundleTypeRole": "Editor",
+                         "LSHandlerRank": "Owner"}],
+                     "UTExportedTypeDeclarations": [{
+                         "UTTypeIdentifier": "com.kinowright.script",
+                         "UTTypeDescription": "Kinowright Script",
+                         "UTTypeConformsTo": ["public.data"],
+                         "UTTypeIconFile": "kwx.icns",
+                         "UTTypeTagSpecification": {
+                             "public.filename-extension": ["kwx"]}}],
                  })
 else:
     # Windows / Linux: TRUE single file -- binaries and data go straight into the EXE
@@ -104,7 +120,7 @@ else:
         a.binaries,
         a.datas,
         [],
-        name="KinoWright",
+        name="Kinowright",
         console=False,                     # no terminal window
         upx=False,                         # UPX triggers antivirus false positives and breaks Qt/wx DLLs
         runtime_tmpdir=None,

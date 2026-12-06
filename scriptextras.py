@@ -1,4 +1,4 @@
-"""Final Draft style extras for KinoWright.
+"""Final Draft style extras for Kinowright.
 
 Everything in here is plain Python (no wx) so it can be tested on its own:
 

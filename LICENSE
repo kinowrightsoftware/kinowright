@@ -1,0 +1,337 @@
+                   BARCLAY PUBLIC LICENSE
+                     Version 2.0, 02 August 2026
+
+ Copyright (C) 2026 Jupiter Group <https://jupitergroup.pages.dev/>
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+                            Preamble
+
+  This License governs the use, reproduction, and distribution of the
+Covered Software as defined below. It is a file-level (not
+whole-program) copyleft license: modifications to files already
+governed by this License must remain under this License, but you may
+combine Covered Software with other software under different terms,
+provided the conditions below are met.
+
+                       TERMS AND CONDITIONS
+
+1. DEFINITIONS
+
+1.1 "Contributor" means each individual or entity that creates, or
+    contributes to the creation of, Modifications.
+
+1.2 "Covered Software" means the Original Software, or Modifications
+    of the Original Software, or a combination of the Original
+    Software and Modifications, in each case including portions
+    thereof.
+
+1.3 "Original Software" means the software distributed under this
+    License by the Original Author, as indicated by a copyright
+    notice included with the software.
+
+1.4 "Modifications" means any addition to or deletion from the
+    substance or structure of the Original Software.
+
+1.5 "Reserved Name" means any name, mark, or identifier designated as
+    reserved in a NOTICE or AUTHORS file distributed with the
+    Original Software. A Reserved Name identifies the Original
+    Author's software or a Contributor's work and is not licensed
+    for use in derivative product names, as described in Section 5.
+
+1.6 "Font Software" means any typeface, font file, glyph data, or
+    related design software distributed as part of, or alongside,
+    the Covered Software.
+
+1.7 "You" or "Your" means any individual or entity exercising rights
+    under this License.
+
+2. GRANT OF RIGHTS
+
+2.1 Subject to the terms of this License, each Contributor grants You
+    a worldwide, royalty-free, non-exclusive license to reproduce,
+    prepare Modifications of, publicly display, publicly perform,
+    distribute, and sublicense the Covered Software.
+
+2.2 This License does not grant You rights to use any Contributor's
+    name, logo, or Reserved Name except as required for reasonable
+    and customary attribution.
+
+3. DISTRIBUTION CONDITIONS
+
+3.1 Availability of Source. Any distribution of Covered Software in
+    executable form must make the corresponding source form available
+    under this same License, at no charge beyond the cost of
+    distribution.
+
+3.2 Modifications. If You create Modifications, You must:
+    (a) include a prominent notice that You have modified the file(s)
+        and the date of modification;
+    (b) license Your Modifications under this same License; and
+    (c) not remove or alter any copyright, patent, trademark, or
+        attribution notices contained in the Original Software.
+
+3.3 Larger Works. You may combine Covered Software with software
+    under different license terms to form a Larger Work, and
+    distribute the Larger Work as a single product, provided that the
+    Covered Software components remain subject to this License and
+    the terms of this License are not altered by the terms of the
+    other software.
+
+4. ORIGINAL COPYRIGHT AND RESERVED NAME PROTECTION
+
+4.1 Nothing in this License transfers, waives, or diminishes the
+    Original Author's copyright in the Original Software. The
+    Original Author's copyright notice(s) must be preserved,
+    unmodified, in all copies and Modifications, and in all
+    Documentation distributed with them.
+
+4.2 If the Original Software or an accompanying NOTICE file
+    designates one or more Reserved Names, then:
+    (a) You may not distribute Modifications, or a Larger Work
+        containing Modifications, under a Reserved Name, or under any
+        name confusingly similar to a Reserved Name, without the
+        prior written permission of the party that reserved it;
+    (b) You may, however, state truthfully that Your Modifications
+        are "based on" or "derived from" software distributed under
+        a Reserved Name; and
+    (c) Removing or renaming components does not relieve You of the
+        obligations in Sections 3.2(a)-(c).
+
+5. FONT EXCEPTION
+
+5.1 Scope. This Section applies only to Font Software distributed
+    with, or embedded in, the Covered Software.
+
+5.2 Permitted Font Licenses. Any Font Software distributed with the
+    Covered Software must be licensed under a license that:
+    (a) permits redistribution, modification, and embedding of the
+        font in documents and applications without requiring that
+        those documents or applications themselves be distributed
+        under a copyleft license; and
+    (b) does not impose "strong copyleft" or reciprocal source-
+        disclosure obligations on works that merely embed or use the
+        font (for example, but not limited to, the SIL Open Font
+        License, or a permissive license such as the MIT or Apache
+        License).
+
+5.3 Prohibited Font Licenses. Font Software distributed with the
+    Covered Software may NOT be licensed solely under a strong
+    copyleft license (for example, the GNU General Public License or
+    GNU Affero General Public License) unless that license is
+    supplemented with a font exception that satisfies Section 5.2(a)
+    and (b) above (such as the GPL font exception published by the
+    Free Software Foundation, or an equivalent).
+
+5.4 Independence of Font Terms. The licensing terms governing Font
+    Software are independent of, and not superseded by, the copyleft
+    terms in Section 3 of this License. Embedding or bundling
+    conformant Font Software under Section 5.2 does not cause that
+    Font Software to become subject to Section 3, and does not cause
+    the Covered Software to become subject to the Font Software's
+    license terms.
+
+5.5 Reserved Names in Fonts. Where Font Software carries its own
+    Reserved Name designation (as in the SIL Open Font License), that
+    designation is independent of, and in addition to, any Reserved
+    Name designated under Section 4 of this License.
+
+6. NO WARRANTY
+
+6.1 THE COVERED SOFTWARE IS PROVIDED "AS IS," WITHOUT WARRANTY OF ANY
+    KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, WITHOUT LIMITATION,
+    WARRANTIES THAT THE COVERED SOFTWARE IS FREE OF DEFECTS,
+    MERCHANTABLE, FIT FOR A PARTICULAR PURPOSE, OR NON-INFRINGING.
+
+7. LIMITATION OF LIABILITY
+
+7.1 IN NO EVENT SHALL ANY CONTRIBUTOR BE LIABLE FOR ANY DIRECT,
+    INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING
+    OUT OF THIS LICENSE OR THE USE OF THE COVERED SOFTWARE, EVEN IF
+    ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+8. TERMINATION
+
+8.1 This License and the rights granted hereunder will terminate
+    automatically if You fail to comply with its terms. Parties who
+    have received Covered Software from You under this License will,
+    however, retain their licenses provided they remain in full
+    compliance.
+
+9. MISCELLANEOUS
+
+9.1 This License represents the complete agreement concerning the
+    subject matter hereof. If any provision is held unenforceable,
+    the remaining provisions remain in effect.
+
+9.2 This License may be modified only by publishing a new version
+    with a distinct version number; a Contributor may specify that
+    Covered Software is available under a specific version only, or
+    "any later version."
+
+10. THE NOTICE FILE
+
+10.1 Purpose. Distributions of the Covered Software should include a
+     file named NOTICE (or NOTICE.txt) at the root of the source
+     distribution. The NOTICE file serves as the authoritative record
+     of copyright ownership, Reserved Names, and any Font Exception
+     designations that apply under Sections 4 and 5.
+
+10.2 Required Contents. The NOTICE file must contain, at minimum:
+     (a) Original Copyright Notice(s) — one line per Original Author
+         or Contributor claiming copyright, in the form:
+
+             Copyright (c) <year>[-<year>], <Original Author Name> <email|website>
+
+     (b) Reserved Name Declaration — a clear statement of any name(s)
+         reserved under Section 4.2, in the form:
+
+             Reserved Name(s): "<Name>"
+             The name(s) above may not be used to identify
+             Modifications or Larger Works without prior written
+             permission, except as permitted under Section 4.2(b)
+             of this License.
+
+         If no name is reserved, this should say:
+
+             Reserved Name(s): None
+
+     (c) Font Exception Notice — if Font Software is bundled, an
+         entry for each distinct font or font family, in the form:
+
+             Font: "<Font Family Name>"
+             Licensed under: <name of font license, e.g. "SIL Open
+             Font License 1.1" or "MIT License">
+             License text: <relative path to font's own LICENSE
+             file, e.g. "fonts/OFL.txt">
+             Reserved Font Name (if any): "<Name>"
+
+     (d) Third-Party Attributions — a list of any other third-party
+         components included, with their own copyright and license
+         information, if not already tracked elsewhere (e.g. a
+         THIRD-PARTY-NOTICES file may be referenced instead).
+
+10.3 Amending the NOTICE File. Contributors who add new Modifications
+     may append their own copyright line under 10.2(a) but may not
+     remove or alter existing copyright lines, Reserved Name
+     declarations, or Font Exception notices without the consent of
+     the party that added them.
+
+10.4 Example NOTICE File.
+
+     -----------------------------------------------------------
+     NOTICE
+
+     Copyright (c) 2021-2024, Jane Example <jane@example.net>
+     Copyright (c) 2024, River Contributor <rivercontriver.com>
+
+     This software is made available under the Barclay Public License,
+     version 2.0.
+
+     THE COVERED SOFTWARE IS PROVIDED "AS IS," WITHOUT WARRANTY OF ANY
+     KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, WITHOUT LIMITATION,
+     WARRANTIES THAT THE COVERED SOFTWARE IS FREE OF DEFECTS,
+     MERCHANTABLE, FIT FOR A PARTICULAR PURPOSE, OR NON-INFRINGING.
+
+     Reserved Name(s): "Exampletype Engine"
+     The name(s) above may not be used to identify Modifications or
+     Larger Works without prior written permission, except as
+     permitted under Section 4.2(b) of this License.
+
+     -- PACKAGED FONT SOFTWARE --
+
+     Font: "Exampletype Sans"
+     Licensed under: SIL Open Font License 1.1
+     License text: fonts/OFL.txt
+     Reserved Font Name: "Exampletype Sans"
+
+     Font: "Exampletype Mono"
+     Licensed under: MIT License
+     License text: fonts/LICENSE-MIT.txt
+     Reserved Font Name: [None | N/A]
+
+     -- PACKAGED THIRD-PARTY SOFTWARE --
+
+     Software: "Example Lib"
+     Licensed under: MIT License
+     License text: thirdparty/MIT.md
+
+     Software: "Free Software:
+     Licensed under: Apache License
+     License text: https://example.com/license/
+     -----------------------------------------------------------
+
+                     END OF TERMS AND CONDITIONS
+
+             How To Apply This License to Your New Programs
+
+  To apply this License to software you write, attach the following
+notice to each source file, replacing the bracketed fields with your
+own information. The best way to do this is to include the notice in
+the header of every file, and to place the full License text (and a
+NOTICE file per Section 10) in the root of your project.
+
+    -------------------------------------------------------------
+    Copyright (c) [year] [Original Author Name]
+
+    This Source Code Form is subject to the terms of the Barclay
+    Public License, v. 2.0. If a copy of the License was not
+    distributed with this file, You can obtain one at
+    https://github.com/BarclaySoftware/BarclayPublicLicense/blob/main/2.0.txt.
+
+    This file may not be used to identify Modifications or Larger
+    Works under the name "[Reserved Name]" without prior written
+    permission, except as permitted under Section 4.2(b) of the
+    License.
+
+    THE COVERED SOFTWARE IS PROVIDED "AS IS," WITHOUT WARRANTY OF ANY
+    KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, WITHOUT LIMITATION,
+    WARRANTIES THAT THE COVERED SOFTWARE IS FREE OF DEFECTS,
+    MERCHANTABLE, FIT FOR A PARTICULAR PURPOSE, OR NON-INFRINGING.
+    -------------------------------------------------------------
+
+  If your project does not reserve a name, omit the last paragraph and
+state "Reserved Name(s): None" in your NOTICE file instead.
+
+  If your project bundles Font Software, do NOT place the font's own
+license text inside your project's main LICENSE file. Instead:
+
+    1. Place each font's original, unmodified license file in a
+       location such as fonts/<font-name>/LICENSE, alongside the
+       font files themselves.
+    2. Add an entry for each font under Section 10.2(c) in your
+       NOTICE file.
+    3. Confirm the font's license meets the requirements of Section
+       5.2 before bundling it — if the font is offered only under a
+       strong copyleft license without a font exception, either
+       obtain a differently-licensed build of the font or do not
+       bundle it, and instead document it as an optional runtime
+       dependency.
+
+  If your project has terminal interactions, make it output a short
+notice like this when it opens a terminal:
+
+    -------------------------------------------------------------
+    [Program Name] Copyright (c) [year] [Original Author Name]
+    This program comes with ABSOLUTELY NO WARRANTY. For additional
+    details type 'show wrnty'. This is open software, and you are
+    welcome to redistribute it under certain conditions. Type
+    'show cond' for additional details.
+    -------------------------------------------------------------
+
+The example commands 'show wrnty' and 'show cond' should show the
+appropriate sections of the Barclay Public License. Of course, your
+program's commands could be different. For a GUI interface, you would
+implement an "About" dialog.
+
+  A short checklist for new programs:
+
+    [ ] Copyright header added to each source file
+    [ ] NOTICE file created at project root (Section 10.2)
+    [ ] Reserved Name(s) decided and declared (or declared "None")
+    [ ] Any bundled fonts checked against Section 5.2
+    [ ] Font license files placed alongside font files, referenced
+        in NOTICE
+    [ ] Full License text included in project root (e.g. LICENSE.txt)
+
+                        END OF APPENDIX

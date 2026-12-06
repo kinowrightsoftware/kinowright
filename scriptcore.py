@@ -705,7 +705,7 @@ def _read_template_json(path):
     with open(path, encoding="utf-8-sig") as fh:
         data = json.load(fh)
     if not isinstance(data, dict) or data.get("kinowright_template") != 1 or not isinstance(data.get("osf"), str):
-        raise ValueError("This file is not a KinoWright template.")
+        raise ValueError("This file is not a Kinowright template.")
     return data
 
 
@@ -714,7 +714,7 @@ def load_template(path):
         data = _read_template_json(path)
         elements, meta = from_osf(data["osf"].encode("utf-8"))
     except (OSError, ValueError, ET.ParseError) as ex:
-        raise ValueError(str(ex) or "This file is not a KinoWright template.")
+        raise ValueError(str(ex) or "This file is not a Kinowright template.")
     name = str(data.get("name") or os.path.basename(path)[:-len(TEMPLATE_EXT)] or "Template")
     return {"name": name, "description": str(data.get("description") or ""),
             "elements": elements, "meta": meta, "path": path}
@@ -868,7 +868,7 @@ DEFAULT_META = {
 SCENE_NUMBER_SIDES = [("both", "Both sides"), ("left", "Left margin only"), ("right", "Right margin only")]
 OMITTED = "OMITTED"
 
-PDF_APP = "KinoWright"
+PDF_APP = "Kinowright"
 
 
 @dataclass
@@ -3009,7 +3009,7 @@ class _PdfFonts:
                 self._open()
             except Exception as ex:
                 self.slots = None
-                self.warnings.append(f"The font \"{self.family or 'Courier KinoWright'}\" "
+                self.warnings.append(f"The font \"{self.family or 'Courier Kinowright'}\" "
                                      f"could not be embedded ({ex}); the PDF uses Courier instead.")
 
     @property
@@ -5515,7 +5515,7 @@ def is_protected(path):
 
 RO_MAGIC = b"KWX-RO1"
 RO_MANIFEST, RO_PAYLOAD, RO_SIGNATURE = "manifest.json", "script.osf.enc", "signature"
-_RO_SECRET = hashlib.sha256(b"KinoWright/KWX-RO/1/" + bytes(range(7, 250, 11))).digest()
+_RO_SECRET = hashlib.sha256(b"Kinowright/KWX-RO/1/" + bytes(range(7, 250, 11))).digest()
 _RO_ROUNDS = 100_000
 _RO_MAX = 256 * 1024 * 1024
 
@@ -5586,7 +5586,7 @@ def _ro_parts(raw):
             names = [i.filename for i in infos]
             if (z.comment != RO_MAGIC or sorted(names) != sorted([RO_MANIFEST, RO_PAYLOAD, RO_SIGNATURE])
                     or any(i.compress_type != zipfile.ZIP_STORED or i.file_size > _RO_MAX for i in infos)):
-                raise TamperedFile("This read-only script has been modified, so KinoWright will not open it.")
+                raise TamperedFile("This read-only script has been modified, so Kinowright will not open it.")
             manifest, payload, sig = z.read(RO_MANIFEST), z.read(RO_PAYLOAD), z.read(RO_SIGNATURE)
         info = json.loads(manifest.decode("utf-8"))
         if not isinstance(info, dict) or info.get("format") != "KWX-RO" or info.get("version") != 1:
@@ -5595,7 +5595,7 @@ def _ro_parts(raw):
     except TamperedFile:
         raise
     except Exception:
-        raise TamperedFile("This read-only script is damaged or has been modified, so KinoWright will not open it.")
+        raise TamperedFile("This read-only script is damaged or has been modified, so Kinowright will not open it.")
     return manifest, info, payload, sig
 
 
@@ -5619,7 +5619,7 @@ def load_restricted(raw, password=None):
     if not hmac.compare_digest(_ro_mac(mk, manifest, payload), sig):
         if info.get("password"):
             raise WrongPassword("That password is not right (or the file has been modified).")
-        raise TamperedFile("This read-only script has been modified, so KinoWright will not open it.")
+        raise TamperedFile("This read-only script has been modified, so Kinowright will not open it.")
     perms = info.get("perms") if isinstance(info.get("perms"), dict) else {}
     perms = {k: perms.get(k) is True for k in RO_PERM_KEYS}
     return aes_ctr(ek, base64.b64decode(info["nonce"]), payload), perms
