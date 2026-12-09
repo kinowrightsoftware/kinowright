@@ -43,11 +43,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "assockwx"; Description: "Associate .kwx script files with {#AppName}"; GroupDescription: "File associations:"
+Name: "assockwxt"; Description: "Associate .kwxt template files with {#AppName}"; GroupDescription: "File associations:"
 Name: "assocosf"; Description: "Associate .osf (Open Screenplay Format) files with {#AppName}"; GroupDescription: "File associations:"; Flags: unchecked
 
 [Files]
 Source: "{#RepoRoot}\dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\icons\kwx.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RepoRoot}\icons\kwxt.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -59,7 +61,12 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Root: HKA; Subkey: "Software\Classes\Kinowright.Script"; ValueType: string; ValueName: ""; ValueData: "Kinowright Script"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Kinowright.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kwx.ico"
 Root: HKA; Subkey: "Software\Classes\Kinowright.Script\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Kinowright.Template"; ValueType: string; ValueName: ""; ValueData: "Kinowright Template"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Kinowright.Template\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kwxt.ico"
+Root: HKA; Subkey: "Software\Classes\Kinowright.Template\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 ; Extensions
+Root: HKA; Subkey: "Software\Classes\.kwxt"; ValueType: string; ValueName: ""; ValueData: "Kinowright.Template"; Flags: uninsdeletevalue; Tasks: assockwxt
+Root: HKA; Subkey: "Software\Classes\.kwxt\OpenWithProgids"; ValueType: string; ValueName: "Kinowright.Template"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assockwxt
 Root: HKA; Subkey: "Software\Classes\.kwx"; ValueType: string; ValueName: ""; ValueData: "Kinowright.Script"; Flags: uninsdeletevalue; Tasks: assockwx
 Root: HKA; Subkey: "Software\Classes\.kwx\OpenWithProgids"; ValueType: string; ValueName: "Kinowright.Script"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assockwx
 Root: HKA; Subkey: "Software\Classes\.osf"; ValueType: string; ValueName: ""; ValueData: "Kinowright.Script"; Flags: uninsdeletevalue; Tasks: assocosf

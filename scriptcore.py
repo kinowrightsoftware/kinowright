@@ -678,8 +678,30 @@ def import_format_text(text):
     return normalize_format(f, builtin=False)
 
 
-TEMPLATE_EXT = ".kinowright.template"
+TEMPLATE_EXT = ".kwxt"
+LEGACY_TEMPLATE_EXT = ".kinowright.template"
+TEMPLATE_EXTS = (TEMPLATE_EXT, LEGACY_TEMPLATE_EXT)
 TEMPLATES_DIR = None
+KWXT_VERSION = 1
+
+TEMPLATE_FORMAT_META = (
+    "script_format", "format_def", "page_size", "page_w_in", "page_h_in", "header", "footer",
+    "title_style", "font_family", "title_font_family", "runin", "rev_export", "scene_numbers",
+    "scene_number_side", "omit_thru", "more_on", "contd_page_on", "contd_auto", "more_text", "contd_text",
+    "scene_more_on", "scene_contd_on", "scene_more_text", "scene_contd_text", "scene_contd_style",
+    "watermark", "page_first")
+
+
+def is_template_path(path):
+    return str(path).lower().endswith(TEMPLATE_EXTS)
+
+
+def _template_stem(path):
+    base, low = os.path.basename(path), os.path.basename(path).lower()
+    for ext in TEMPLATE_EXTS:
+        if low.endswith(ext):
+            return base[:-len(ext)]
+    return os.path.splitext(base)[0]
 
 
 def template_file_name(name):
@@ -687,56 +709,105 @@ def template_file_name(name):
     return (s or "Template") + TEMPLATE_EXT
 
 
-def save_template(path, elements, meta, name, description=""):
-    els = [e.clone() for e in elements]
-    clear_revision_marks(els)
+def save_template(path, elements, meta, name, description="", content=True):
     meta = dict(meta)
-    meta.pop("versions", None)
-    meta.pop("beatboard", None)
     meta["revision_color"] = 1
     meta["revision_locked"] = 0
-    keep = used_image_ids(els, meta)
-    meta["images"] = {k: v for k, v in (meta.get("images") or {}).items() if k in keep}
-    payload = {"kinowright_template": 1, "name": (name or "").strip()[:60] or "Template",
-               "description": (description or "").strip()[:200], "osf": to_osf(els, meta).decode("utf-8")}
+    name = (name or "").strip()[:60] or "Template"
+    fmt = meta_format(meta)
+    root = ET.Element("KinoWrightTemplate", {"Version": str(KWXT_VERSION), "Template": "Yes",
+                                             "Content": "Yes" if content else "No"})
+    ET.SubElement(root, "Name").text = name
+    ET.SubElement(root, "Description").text = (description or "").strip()[:200]
+    ET.SubElement(root, "Format").text = json.dumps(normalize_format(fmt, builtin=False), default=str)
+    settings = {k: meta.get(k) for k in TEMPLATE_FORMAT_META if k in meta}
+    ET.SubElement(root, "Settings").text = json.dumps(settings, default=str)
+    if content:
+        els = [e.clone() for e in elements]
+        clear_revision_marks(els)
+        meta.pop("versions", None)
+        meta.pop("beatboard", None)
+        keep = used_image_ids(els, meta)
+        meta["images"] = {k: v for k, v in (meta.get("images") or {}).items() if k in keep}
+        ET.SubElement(root, "Script").append(ET.fromstring(to_osf(els, meta)))
+    if hasattr(ET, "indent"):
+        ET.indent(root)
+    if path.lower().endswith(LEGACY_TEMPLATE_EXT):
+        old, path = path, path[:-len(LEGACY_TEMPLATE_EXT)] + TEMPLATE_EXT
+    else:
+        old = None
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, indent=1)
+    ET.ElementTree(root).write(tmp, encoding="utf-8", xml_declaration=True)
     os.replace(tmp, path)
-    return payload["name"]
+    if old and os.path.exists(old):
+        try:
+            os.remove(old)
+        except OSError:
+            pass
+    return name
 
 
-def _read_template_json(path):
-    with open(path, encoding="utf-8-sig") as fh:
-        data = json.load(fh)
-    if not isinstance(data, dict) or data.get("kinowright_template") != 1 or not isinstance(data.get("osf"), str):
+def _read_template(path):
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    if raw.lstrip(b"\xef\xbb\xbf \t\r\n")[:1] == b"{":
+        data = json.loads(raw.decode("utf-8-sig"))
+        if not isinstance(data, dict) or data.get("kinowright_template") != 1 or not isinstance(data.get("osf"), str):
+            raise ValueError(_S('CORE_TEXT', 'this_file_is_not_a_kinowright_template'))
+        elements, meta = from_osf(data["osf"].encode("utf-8"))
+        return {"name": str(data.get("name") or ""), "description": str(data.get("description") or ""),
+                "content": True, "elements": elements, "meta": meta}
+    root = ET.fromstring(raw)
+    if root.tag != "KinoWrightTemplate":
         raise ValueError(_S('CORE_TEXT', 'this_file_is_not_a_kinowright_template'))
-    return data
+    script = root.find("Script")
+    inner = list(script)[0] if script is not None and len(script) else None
+    if inner is not None:
+        elements, meta = from_osf(ET.tostring(inner, encoding="utf-8"))
+        content = True
+    else:
+        elements, content = [], False
+        meta = dict(DEFAULT_META)
+        for tag in ("Format", "Settings"):
+            node = root.find(tag)
+            try:
+                d = json.loads(node.text) if node is not None and (node.text or "").strip() else {}
+            except ValueError:
+                d = {}
+            if not isinstance(d, dict):
+                continue
+            if tag == "Format":
+                f = normalize_format(d, builtin=False)
+                meta["script_format"] = f["name"]
+                meta["format_def"] = None if is_builtin_name(f["name"]) else f
+            else:
+                meta.update({k: v for k, v in d.items() if k in TEMPLATE_FORMAT_META})
+    return {"name": (root.findtext("Name") or "").strip(), "description": (root.findtext("Description") or "").strip(),
+            "content": content, "elements": elements, "meta": meta}
 
 
 def load_template(path):
     try:
-        data = _read_template_json(path)
-        elements, meta = from_osf(data["osf"].encode("utf-8"))
+        t = _read_template(path)
     except (OSError, ValueError, ET.ParseError) as ex:
         raise ValueError(str(ex) or _S('CORE_TEXT', 'this_file_is_not_a_kinowright_template'))
-    name = str(data.get("name") or os.path.basename(path)[:-len(TEMPLATE_EXT)] or "Template")
-    return {"name": name, "description": str(data.get("description") or ""),
-            "elements": elements, "meta": meta, "path": path}
+    t["name"] = t["name"] or _template_stem(path) or "Template"
+    t["path"] = path
+    return t
 
 
 def list_templates():
     out = []
     try:
         for fn in os.listdir(TEMPLATES_DIR or ""):
-            if fn.lower().endswith(TEMPLATE_EXT):
+            if is_template_path(fn):
                 p = os.path.join(TEMPLATES_DIR, fn)
                 try:
-                    d = _read_template_json(p)
-                except (OSError, ValueError):
+                    t = _read_template(p)
+                except (OSError, ValueError, ET.ParseError):
                     continue
-                out.append({"name": str(d.get("name") or fn[:-len(TEMPLATE_EXT)]),
-                            "description": str(d.get("description") or ""), "path": p})
+                out.append({"name": t["name"] or _template_stem(fn), "description": t["description"],
+                            "content": t["content"], "path": p})
     except OSError:
         pass
     return sorted(out, key=lambda t: t["name"].lower())
@@ -745,7 +816,7 @@ def list_templates():
 def unique_template_path(name):
     base = template_file_name(name)[:-len(TEMPLATE_EXT)]
     cand, n = base, 2
-    while os.path.exists(os.path.join(TEMPLATES_DIR, cand + TEMPLATE_EXT)):
+    while any(os.path.exists(os.path.join(TEMPLATES_DIR, cand + e)) for e in TEMPLATE_EXTS):
         cand = f"{base} ({n})"
         n += 1
     return os.path.join(TEMPLATES_DIR, cand + TEMPLATE_EXT)

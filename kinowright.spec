@@ -103,14 +103,26 @@ if IS_MAC:
                          "CFBundleTypeIconFile": "kwx.icns",   # copied into Resources by the workflow
                          "LSItemContentTypes": ["com.kinowright.script"],
                          "CFBundleTypeRole": "Editor",
-                         "LSHandlerRank": "Owner"}],
+                         "LSHandlerRank": "Owner"},
+                         {"CFBundleTypeName": "Kinowright Template",
+                          "CFBundleTypeExtensions": ["kwxt"],
+                          "CFBundleTypeIconFile": "kwxt.icns",  # copied into Resources by the workflow
+                          "LSItemContentTypes": ["com.kinowright.template"],
+                          "CFBundleTypeRole": "Editor",
+                          "LSHandlerRank": "Owner"}],
                      "UTExportedTypeDeclarations": [{
                          "UTTypeIdentifier": "com.kinowright.script",
                          "UTTypeDescription": "Kinowright Script",
                          "UTTypeConformsTo": ["public.data"],
                          "UTTypeIconFile": "kwx.icns",
                          "UTTypeTagSpecification": {
-                             "public.filename-extension": ["kwx"]}}],
+                             "public.filename-extension": ["kwx"]}},
+                         {"UTTypeIdentifier": "com.kinowright.template",
+                          "UTTypeDescription": "Kinowright Template",
+                          "UTTypeConformsTo": ["public.xml", "public.data"],
+                          "UTTypeIconFile": "kwxt.icns",
+                          "UTTypeTagSpecification": {
+                              "public.filename-extension": ["kwxt"]}}],
                  })
 else:
     # Windows / Linux: TRUE single file -- binaries and data go straight into the EXE

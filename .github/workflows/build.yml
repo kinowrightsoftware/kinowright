@@ -159,9 +159,10 @@ jobs:
               sys.exit("Missing packages: " + ", ".join(failed))
           PY
 
-      # ------------------------------------------------------------------ .kwx document icons
-      # Uses icons/kwx.png if you add one; otherwise generates a document icon from icons/app.png.
-      - name: Create .kwx document icons
+      # ------------------------------------------------------------------ .kwx / .kwxt document icons
+      # Uses icons/kwx.png and icons/kwxt.png if you add them; otherwise generates document icons
+      # (the .kwxt template icon is a differently coloured page so it is not mistaken for a script).
+      - name: Create .kwx and .kwxt document icons
         shell: bash
         run: python packaging/make_doc_icon.py
 
@@ -194,6 +195,7 @@ jobs:
           test -d "dist/${APP_NAME}.app" || { echo "::error::dist/${APP_NAME}.app was not produced"; exit 1; }
           # .kwx document icon must be inside the bundle before signing
           cp icons/kwx.icns "dist/${APP_NAME}.app/Contents/Resources/kwx.icns"
+          cp icons/kwxt.icns "dist/${APP_NAME}.app/Contents/Resources/kwxt.icns"
           # Ad-hoc signature (no Apple Developer account needed). Apple Silicon refuses to run unsigned code.
           codesign --force --deep --sign - "dist/${APP_NAME}.app"
           codesign --verify --deep --verbose=2 "dist/${APP_NAME}.app"
@@ -302,6 +304,8 @@ jobs:
           # .kwx file-type icon
           mkdir -p "$ROOT/usr/share/icons/hicolor/256x256/mimetypes"
           cp packaging/kwx_256.png "$ROOT/usr/share/icons/hicolor/256x256/mimetypes/application-x-kinowright-script.png"
+          # .kwxt template file-type icon
+          cp packaging/kwxt_256.png "$ROOT/usr/share/icons/hicolor/256x256/mimetypes/application-x-kinowright-template.png"
 
           # menu entry
           mkdir -p "$ROOT/usr/share/applications"
@@ -315,11 +319,11 @@ jobs:
           Icon=kinowright
           Terminal=false
           Categories=Office;TextEditor;
-          MimeType=application/x-kinowright-script;
+          MimeType=application/x-kinowright-script;application/x-kinowright-template;
           StartupWMClass=Kinowright
           EOF
 
-          # file type (.kwx)
+          # file types (.kwx scripts, .kwxt templates)
           mkdir -p "$ROOT/usr/share/mime/packages"
           cat > "$ROOT/usr/share/mime/packages/$PKG.xml" << 'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -328,6 +332,13 @@ jobs:
               <comment>Kinowright Script</comment>
               <glob pattern="*.kwx"/>
               <icon name="application-x-kinowright-script"/>
+              <generic-icon name="x-office-document"/>
+            </mime-type>
+            <mime-type type="application/x-kinowright-template">
+              <comment>Kinowright Template</comment>
+              <sub-class-of type="application/xml"/>
+              <glob pattern="*.kwxt"/>
+              <icon name="application-x-kinowright-template"/>
               <generic-icon name="x-office-document"/>
             </mime-type>
           </mime-info>
@@ -373,6 +384,8 @@ jobs:
           test -x /usr/bin/kinowright
           test -f /usr/share/applications/kinowright.desktop
           test -f /usr/share/icons/hicolor/256x256/mimetypes/application-x-kinowright-script.png
+          test -f /usr/share/icons/hicolor/256x256/mimetypes/application-x-kinowright-template.png
+          grep -q "kwxt" /usr/share/mime/packages/kinowright.xml
           echo "Install OK"
           sudo apt-get remove -y kinowright
           test ! -e /opt/kinowright

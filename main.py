@@ -77,7 +77,7 @@ except Exception:
     _pyttsx3 = None
 
 APP_NAME = "Kinowright"
-APP_VERSION = "2.2.6 (Build 6.12.2026)"
+APP_VERSION = "2.2.8 (Build 9.12.2026)"
 NATIVE_EXT = ".kwx"
 NATIVE_EXTS = (".kwx")
 TB_ICON = 16
@@ -15191,6 +15191,8 @@ class MainFrame(wx.Frame):
         fmt = sc.apply_meta_format(self.meta)
         if tfile:
             starter = tfile["elements"]
+            if not starter and not tfile.get("content", True):
+                starter = [sc.Element(k, t) for k, t in fmt["starter"]]
         else:
             starter = [sc.Element(k, t) for k, t in fmt["starter"]] if tpl else []
         self.set_elements(starter or [sc.Element(sc.SCENE, "")])
@@ -15220,6 +15222,7 @@ class MainFrame(wx.Frame):
             if dlg.ShowModal() != wx.ID_OK:
                 return
             name, desc = dlg.get_values()
+            with_text = dlg.include_text()
         old = next((t for t in sc.list_templates() if t["name"].lower() == name.lower()), None)
         if old:
             if wx.MessageBox(S('DIALOG_MESSAGES', 'a_template_called_already_exists_replace_it', v1=old['name']), APP_NAME,
@@ -15230,7 +15233,7 @@ class MainFrame(wx.Frame):
             path = sc.unique_template_path(name)
         try:
             os.makedirs(sc.TEMPLATES_DIR, exist_ok=True)
-            sc.save_template(path, self.get_elements(), self.meta, name, desc)
+            sc.save_template(path, self.get_elements(), self.meta, name, desc, content=with_text)
         except Exception as ex:
             wx.MessageBox(S('DIALOG_MESSAGES', 'could_not_save_the_template', ex=ex), APP_NAME, wx.ICON_ERROR)
             return
@@ -15238,7 +15241,7 @@ class MainFrame(wx.Frame):
         self.SetStatusText(S('STATUS_TEXT', 'template_saved_file_new_from_template', name=name), 0)
 
     def on_import_template(self, evt=None):
-        wild = S('UI_TEXT', 'kinowright_templates_v0_v1_all_files', v0=sc.TEMPLATE_EXT, v1=sc.TEMPLATE_EXT)
+        wild = S('UI_TEXT', 'kinowright_templates_v0_v1_all_files', v0=", ".join("*" + e for e in sc.TEMPLATE_EXTS), v1=";".join("*" + e for e in sc.TEMPLATE_EXTS))
         with wx.FileDialog(self, S('DIALOG_TITLES', 'import_template'), wildcard=wild,
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST | wx.FD_MULTIPLE) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
@@ -15296,7 +15299,7 @@ class MainFrame(wx.Frame):
         self.open_path(self.history.GetHistoryFile(evt.GetId() - wx.ID_FILE1))
 
     def open_path(self, path, checked=False):
-        if path.lower().endswith(sc.TEMPLATE_EXT):
+        if sc.is_template_path(path):
             self.new_document(force=self._is_pristine(), tpl_path=path)
             return
         ext = os.path.splitext(path)[1].lower()
@@ -16680,7 +16683,7 @@ class MainFrame(wx.Frame):
             self.template_menu.AppendSeparator()
             for t in tpls:
                 it = self.template_menu.Append(wx.ID_ANY, t["name"].replace("&", "&&"),
-                                               t["description"] or S('UI_TEXT', 'template_file'))
+                                               t["description"] or S('UI_TEXT', 'template_file' if t.get("content", True) else 'template_file_format_only'))
                 bind(it, lambda e, p=t["path"]: self.new_document(tpl_path=p))
         self.template_menu.AppendSeparator()
         for lbl, hlp, fn in ((S('UI_TEXT', 'save_script_as_template'), S('UI_TEXT', 'keep_this_script_as_a_template'), self.on_save_template),
@@ -17936,6 +17939,9 @@ class TemplateInfoDialog(wx.Dialog):
             grid.Add(wx.StaticText(self, label=lbl), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(ctrl, 1, wx.EXPAND)
         s.Add(grid, 0, wx.EXPAND | wx.ALL, 12)
+        self.include = wx.CheckBox(self, label=S('DIALOG_LABELS', 'template_include_script_text'))
+        self.include.SetValue(True)
+        s.Add(self.include, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         s.Add(wx.StaticText(self, label=S('DIALOG_LABELS', 'the_template_keeps_this_script_s_format_page')),
               0, wx.LEFT | wx.RIGHT, 12)
         btns = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
@@ -17947,6 +17953,9 @@ class TemplateInfoDialog(wx.Dialog):
 
     def get_values(self):
         return self.name.GetValue().strip() or S('UI_TEXT', 'my_template'), self.desc.GetValue().strip()
+
+    def include_text(self):
+        return self.include.GetValue()
 
 
 def menu_dot_bitmaps(size=None):
