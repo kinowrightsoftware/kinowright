@@ -667,12 +667,29 @@ def delete_custom_format(name):
 
 
 def export_format_text(fmt):
-    return json.dumps({"kinowright_format": 1, "format": normalize_format(fmt, builtin=False)}, indent=1)
+    f = normalize_format(fmt, builtin=False)
+    root = ET.Element("KinoWrightTemplate", {"Version": "1", "Template": "Yes", "Content": "No"})
+    ET.SubElement(root, "Name").text = f["name"]
+    ET.SubElement(root, "Description").text = f["description"]
+    ET.SubElement(root, "Format").text = json.dumps(f, default=str)
+    if hasattr(ET, "indent"):
+        ET.indent(root)
+    return ET.tostring(root, encoding="unicode", xml_declaration=False).join(
+        ['<?xml version="1.0" encoding="utf-8"?>\n', "\n"])
 
 
 def import_format_text(text):
-    data = json.loads(text)
-    f = data.get("format") if isinstance(data, dict) and isinstance(data.get("format"), dict) else data
+    text = text.lstrip("\ufeff \t\r\n")
+    if text.startswith("<"):
+        root = ET.fromstring(text.encode("utf-8"))
+        node = root.find("Format") if root.tag == "KinoWrightTemplate" else None
+        if node is None or not (node.text or "").strip():
+            raise ValueError(_S('CORE_TEXT', 'this_file_is_not_a_script_format'))
+        data = json.loads(node.text)
+        f = data if isinstance(data, dict) else None
+    else:
+        data = json.loads(text)
+        f = data.get("format") if isinstance(data, dict) and isinstance(data.get("format"), dict) else data
     if not isinstance(f, dict) or not isinstance(f.get("layout"), dict):
         raise ValueError(_S('CORE_TEXT', 'this_file_is_not_a_script_format'))
     return normalize_format(f, builtin=False)
@@ -780,6 +797,7 @@ def _read_template(path):
                 f = normalize_format(d, builtin=False)
                 meta["script_format"] = f["name"]
                 meta["format_def"] = None if is_builtin_name(f["name"]) else f
+                meta.update(f.get("meta") or {})
             else:
                 meta.update({k: v for k, v in d.items() if k in TEMPLATE_FORMAT_META})
     return {"name": (root.findtext("Name") or "").strip(), "description": (root.findtext("Description") or "").strip(),

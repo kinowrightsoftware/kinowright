@@ -77,7 +77,7 @@ except Exception:
     _pyttsx3 = None
 
 APP_NAME = "Kinowright"
-APP_VERSION = "2.2.8 (Build 9.12.2026)"
+APP_VERSION = "2.2.6 (Build 6.12.2026)"
 NATIVE_EXT = ".kwx"
 NATIVE_EXTS = (".kwx")
 TB_ICON = 16
@@ -10980,13 +10980,15 @@ class FormatDialog(wx.Dialog):
         self._commit()
         if self.fmt is None:
             return
-        with wx.FileDialog(self, S('DIALOG_TITLES', 'export_script_format'), defaultFile=re.sub(r"[^\w\- ]", "", self.fmt["name"]) + ".json",
+        with wx.FileDialog(self, S('DIALOG_TITLES', 'export_script_format'), defaultFile=re.sub(r"[^\w\- ]", "", self.fmt["name"]) + sc.TEMPLATE_EXT,
                            wildcard=S('UI_TEXT', 'script_format_json_json'),
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
             path = dlg.GetPath()
         try:
+            if not path.lower().endswith(sc.TEMPLATE_EXT):
+                path += sc.TEMPLATE_EXT
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(sc.export_format_text(self.fmt))
         except OSError as ex:
