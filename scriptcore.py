@@ -261,7 +261,6 @@ def settle_act_breaks(elements):
 
 
 def runin_forced(twocol=None, av=None):
-    # Two-column (BBC-style, non A/V) scripts always move the dialogue up.
     return bool(TWO_COLUMNS if twocol is None else twocol) and not bool(AV_COLUMNS if av is None else av)
 
 
@@ -2727,7 +2726,6 @@ def _face_info(f):
     cmap = f.getBestCmap()
     if not cmap or len(cmap) < 2:
         return None
-    # Fonts made for other scripts (no Latin letters) are still allowed; "latin" lets the UI/fit code adapt.
     latin = 65 in cmap and 32 in cmap
     head = f["head"]
     os2 = f["OS/2"] if "OS/2" in f else None
@@ -2812,8 +2810,6 @@ def _save_font_cache(files):
 
 
 def extra_font_files():
-    """Fonts shipped in the app's fonts/ folder (any depth), other than the default Courier Kinowright
-    files. They are added to the font list so users can pick them for the script, title page, etc."""
     out = []
     if not FONT_DIR or not os.path.isdir(FONT_DIR):
         return out
@@ -2826,7 +2822,6 @@ def extra_font_files():
 
 
 def extra_font_families():
-    """Lower-cased family names provided by extra_font_files()."""
     names = set()
     if HAVE_FONTTOOLS:
         for p in extra_font_files():
@@ -2836,7 +2831,6 @@ def extra_font_families():
 
 
 def included_family_names():
-    """Lower-cased family names of every font that ships with Kinowright (default + extras)."""
     names = set(extra_font_families())
     for slot in (bundled_font() or {}).values():
         names.update(n.lower() for n in slot[0]["names"])
@@ -2870,8 +2864,6 @@ def scan_fonts(progress=None):
         if progress and n % 6 == 0 and progress(n, len(files)) is False:
             break
     _save_font_cache(kept)
-    # Bundled extras: read directly (their path changes on every launch of the one-file exe,
-    # so they are not worth caching).
     for p in extra_font_files():
         kept[p] = {"key": None, "faces": _read_faces(p)}
     idx = {}
@@ -2992,8 +2984,6 @@ class _Face:
 
 
 def _sample_advs(face):
-    """Advance widths (em) of typical text in this font. Fonts without Latin letters (made for another
-    script) are sampled from the glyphs they do have, so their size fit is still sensible."""
     advs = [face.adv(face.gid(ch)) for ch in _FIT_SAMPLE if ord(ch) in face.cmap]
     face.missing.clear()
     if len(advs) < len(_FIT_SAMPLE) // 2:
@@ -5373,8 +5363,6 @@ def build_report(kind, elements, meta=None):
 
 
 def report_blocks(kind, elements, meta=None):
-    """Structured form of a report for GUI display: (title, subtitle, blocks).
-    Block kinds: ("heading", str), ("text", str), ("table", [(column, "l"|"r")], rows, total_row_or_None)."""
     meta = meta or {}
     label = dict(REPORT_KINDS).get(kind, kind)
     sub = meta.get("title") or "Untitled"

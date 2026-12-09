@@ -1,12 +1,3 @@
-"""Final Draft style extras for Kinowright.
-
-Everything in here is plain Python (no wx) so it can be tested on its own:
-
-  * Format Assistant      format_issues / apply_fix / fix_all
-  * Extra reports         report_blocks / blocks_text   ("dialogue", "revisions")
-  * Name generator        generate_names
-  * Insert helpers        date_text / time_text / SYMBOL_GROUPS
-"""
 from __future__ import annotations
 
 import base64
@@ -22,9 +13,6 @@ import zlib
 import scriptcore as sc
 import strings
 
-# --------------------------------------------------------------------------------------
-# Format Assistant
-# --------------------------------------------------------------------------------------
 
 def _S(_group, _key, **kw):
     text = getattr(strings, _group)[_key]
@@ -41,7 +29,6 @@ CODE_VARIANT = "variant"
 CODE_REPEAT = "repeat"
 CODE_EMPTY_SCENE = "empty_scene"
 
-# what the Format Assistant looks for, in the order shown in its options
 CHECKS = [
     (CODE_EMPTY, _S('EXTRAS_TEXT', 'empty_paragraphs')),
     (CODE_SPACES, _S('EXTRAS_TEXT', 'extra_spaces_double_leading_or_trailing')),
@@ -59,7 +46,6 @@ ALL_CODES = tuple(c for c, _l in CHECKS)
 _SPEECH_KINDS = (sc.PAREN, sc.DIALOGUE, sc.LYRICS)
 _TEXT_KINDS = (sc.ACTION, sc.DIALOGUE, sc.GENERAL, sc.LYRICS)
 _REPEAT_RE = re.compile(r"\b([A-Za-z\u00c0-\u024f']+)([ \t]+)\1\b", re.I)
-# words people really do repeat on purpose
 _REPEAT_OK = {"had", "that", "no", "so", "very", "bye", "knock", "go", "yeah", "oh", "well", "now", "ha", "ho",
               "ah", "na", "la", "blah", "more", "never", "please", "come", "hush", "yes", "ok", "okay", "hey",
               "hello", "wait", "stop", "run", "again", "tick", "tock", "ding", "dong", "chop", "cha", "boom",
@@ -67,7 +53,6 @@ _REPEAT_OK = {"had", "that", "no", "so", "very", "bye", "knock", "go", "yeah", "
 
 
 class Issue:
-    """One thing the Format Assistant found."""
     __slots__ = ("i", "code", "msg", "fix", "fix_label", "arg")
 
     def __init__(self, i, code, msg, fix=None, fix_label="", arg=None):
@@ -79,7 +64,6 @@ class Issue:
 
 
 def reflow_fmt(old, new, fmt):
-    """Carry per-character formatting across a change of text."""
     if not fmt or len(fmt) != len(old):
         return []
     out = []
@@ -108,7 +92,6 @@ def _tidy_spaces(text):
 
 
 def _name_base(text):
-    """(base name, tail) of a character cue: 'JON (V.O.)' -> ('JON', '(V.O.)')."""
     k = text.find("(")
     if k < 0:
         return text.strip(), ""
@@ -126,7 +109,6 @@ def _drop_repeats(text):
 
 
 def _name_variants(elements, omitted):
-    """{rare name: common name} for names that look like a typo of a more used name."""
     count = collections.Counter()
     for i, e in enumerate(elements):
         if e.kind == sc.CHARACTER and not omitted[i]:
@@ -147,7 +129,6 @@ def _name_variants(elements, omitted):
 
 
 def format_issues(elements, meta=None, codes=None):
-    """Look through the script and return a list of Issue, in script order."""
     want = set(codes) if codes is not None else set(ALL_CODES)
     meta = meta or {}
     nums, omitted, _runs = sc.analyze(elements, sc.omit_thru(meta))
@@ -218,8 +199,6 @@ def format_issues(elements, meta=None, codes=None):
 
 
 def apply_fix(elements, issue):
-    """Apply the issue's fix to elements (edited in place). Returns True when something changed.
-    A 'delete' fix removes the element, so the caller must run format_issues again afterwards."""
     if not issue.fix or not (0 <= issue.i < len(elements)):
         return False
     e = elements[issue.i]
@@ -252,7 +231,6 @@ def apply_fix(elements, issue):
 
 
 def fix_all(elements, issues):
-    """Apply every fixable issue (bottom to top so the indices stay valid). Returns how many were fixed."""
     done = 0
     for iss in sorted((x for x in issues if x.fix), key=lambda x: -x.i):
         if apply_fix(elements, iss):
@@ -260,9 +238,6 @@ def fix_all(elements, issues):
     return done
 
 
-# --------------------------------------------------------------------------------------
-# Reports: dialogue by character, revision report
-# --------------------------------------------------------------------------------------
 
 EXTRA_REPORT_KINDS = [("dialogue", _S('EXTRAS_TEXT', 'dialogue_by_character')), ("revisions", _S('EXTRAS_TEXT', 'revision_report'))]
 
@@ -286,7 +261,7 @@ def dialogue_blocks(elements, meta):
     _lay, page_of = _page_map(elements, meta)
     order, speeches = [], collections.defaultdict(list)
     scene_label = ""
-    cur = None          # [name, scene, page, [pieces]]
+    cur = None
     for i, e in enumerate(elements):
         if omitted[i]:
             continue
@@ -400,15 +375,11 @@ def blocks_text(title, sub, blocks, width=78):
     return "\n".join(out).rstrip() + "\n"
 
 
-# --------------------------------------------------------------------------------------
-# Name generator
-# --------------------------------------------------------------------------------------
 
 def _w(s):
     return s.split()
 
 
-# style -> (female first names, male first names, surnames)
 _NAMES = collections.OrderedDict([
     (_S('EXTRAS_TEXT', 'english_american'), (
         _w("Emma Olivia Charlotte Grace Hannah Megan Rachel Natalie Claire Abigail Lauren Rebecca Sophie Holly Amelia Beth"),
@@ -484,7 +455,6 @@ NAME_GENDERS = ["Any", "Female", "Male"]
 
 
 def generate_names(style="Any", gender="Any", count=12, rng=None, upper=False, first_only=False, last_only=False):
-    """A list of made-up full names. style is one of NAME_STYLES, gender one of NAME_GENDERS."""
     rng = rng or random.Random()
     count = max(1, min(int(count), 200))
     styles = list(_NAMES) if style not in _NAMES else [style]
@@ -505,9 +475,6 @@ def generate_names(style="Any", gender="Any", count=12, rng=None, upper=False, f
     return out
 
 
-# --------------------------------------------------------------------------------------
-# Insert helpers
-# --------------------------------------------------------------------------------------
 
 def date_text(today=None):
     d = today or datetime.date.today()
@@ -540,22 +507,17 @@ SYMBOL_GROUPS = collections.OrderedDict([
 ])
 
 
-# --------------------------------------------------------------------------------------
-# Alternate dialogue: several takes of one paragraph, cycled in place
-# --------------------------------------------------------------------------------------
 
 def alt_ok(el):
     return el.kind not in (sc.IMAGE, sc.SCENE)
 
 
 def alt_add(el):
-    """Keep a copy of the current wording as another take; edit the live text freely afterwards."""
     el.alts.append(el.text)
     return len(el.alts) + 1
 
 
 def alt_cycle(el, step=1):
-    """Swap the live text with the next (or previous) take. Returns False when there is only one take."""
     if not el.alts:
         return False
     old = el.text
@@ -570,7 +532,6 @@ def alt_cycle(el, step=1):
 
 
 def alt_drop(el):
-    """Throw this take away; the next take becomes the live text."""
     if not el.alts:
         return False
     el.text, el.fmt = el.alts.pop(0), []
@@ -583,9 +544,6 @@ def alt_clear(el):
     return n
 
 
-# --------------------------------------------------------------------------------------
-# Version history: whole-script snapshots kept inside the script's own settings
-# --------------------------------------------------------------------------------------
 
 VERSION_LIMIT = 20
 AUTO_VERSION_MINUTES = 20
@@ -618,8 +576,6 @@ def version_list(meta):
 
 
 def add_version(meta, elements, name="", auto=False, now=None):
-    """Snapshot the script into meta['versions']. Returns the new entry, or None for an automatic
-    snapshot of text that is already the newest version."""
     ver = pack_version(elements, name, auto, now)
     lst = version_list(meta)
     if auto and lst and lst[-1].get("h") == ver["h"]:
@@ -663,9 +619,6 @@ def version_label(ver):
     return when
 
 
-# --------------------------------------------------------------------------------------
-# Story wall and act map (functions keep their old internal names)
-# --------------------------------------------------------------------------------------
 
 def board(meta):
     b = meta.get("beatboard")
@@ -691,7 +644,6 @@ def scene_key(elements, head):
 
 
 def story_map(elements, meta):
-    """Scenes in script order with a weight (words) and the act they fall in (quarters: 1 / 2 / 2 / 3)."""
     cards = sc.scene_cards(elements, meta)
     weights = [max(8, c["words"]) for c in cards]
     total = float(sum(weights)) or 1.0
@@ -720,7 +672,6 @@ def story_map(elements, meta):
 
 
 def beat_to_scene(beat):
-    """Elements for a beat sent to the script: a scene heading carrying the beat as its synopsis."""
     head = sc.Element(sc.SCENE, "INT. LOCATION - DAY")
     head.synopsis = beat.get("text", "")
     head.card = beat.get("color", "")
@@ -728,7 +679,6 @@ def beat_to_scene(beat):
 
 
 def alt_takes(el):
-    """All takes of a paragraph: the live text first, then the stored ones."""
     return [el.text] + list(el.alts)
 
 
@@ -737,7 +687,6 @@ def alt_paragraphs(elements):
 
 
 def alt_use(el, k):
-    """Make take k (1 = first stored take) the live text; the old live text takes its place."""
     if not 1 <= k <= len(el.alts):
         return False
     el.text, el.alts[k - 1] = el.alts[k - 1], el.text
